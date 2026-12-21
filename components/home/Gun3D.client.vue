@@ -14,12 +14,15 @@
  *   data-dot                     0 → 1 red-dot glow
  *   data-idle                    0 → 1 gentle hover motion
  *   data-holster                 "iwb" | "pocket" — draws that holster at this dock
+ *   data-group                   docks sharing a group keep the pistol fully opaque while it moves between them
+ *   data-oy / data-oy-m          nudge the pistol down (+) or up (−) by this many vh (desktop / phones)
  */
 import type * as THREE_NS from 'three'
 
 const emit = defineEmits<{ ready: []; fail: [] }>()
 const canvas = ref<HTMLCanvasElement>()
 const visible = ref(false)
+const rootEl = ref<HTMLElement>()
 
 const labels = [
   { key: 'optic', t: 'Ember micro dot', d: '3 MOA, motion wake' },
@@ -34,7 +37,7 @@ const labelEls = ref<HTMLElement[]>([])
 let raf = 0
 let dispose = () => {}
 
-type Pose = { x: number; y: number; w: number; rx: number; ry: number; rz: number; fit: number; explode: number; dot: number; idle: number }
+type Pose = { x: number; y: number; w: number; rx: number; ry: number; rz: number; fit: number; explode: number; dot: number; idle: number; oy: number }
 const num = (el: HTMLElement, k: string, d = 0) => (el.dataset[k] !== undefined ? Number(el.dataset[k]) : d)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (t: number) => t * t * (3 - 2 * t)
@@ -122,7 +125,7 @@ async function init() {
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const tmp = new THREE.Vector3()
-  const smooth: Pose = { x: 0, y: 0, w: 0, rx: 0, ry: 0, rz: 0, fit: 0, explode: 0, dot: 0, idle: 0 }
+  const smooth: Pose = { x: 0, y: 0, w: 0, rx: 0, ry: 0, rz: 0, fit: 0, explode: 0, dot: 0, idle: 0, oy: 0 }
   let first = true
 
   function readPose(d: HTMLElement, r: DOMRect): Pose {
@@ -130,48 +133,80 @@ async function init() {
       x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width,
       rx: num(d, 'rx'), ry: num(d, 'ry'), rz: num(d, 'rz'), fit: vw < 700 ? num(d, 'fitM', num(d, 'fit', 0.9)) : num(d, 'fit', 0.9),
       explode: num(d, 'explode'), dot: num(d, 'dot'), idle: num(d, 'idle'),
+      oy: ((vw < 700 ? num(d, 'oyM', num(d, 'oy')) : num(d, 'oy')) / 100) * vh,
     }
   }
 
   function applyPose(target: THREE_NS.Object3D, p: Pose) {
     const u = VIS_H / vh
-    target.position.set((p.x - vw / 2) * u, -(p.y - vh / 2) * u, 0)
+    target.position.set((p.x - (vw < 700 ? p.explode * vw * 0.07 : 0) - vw / 2) * u, -(p.y - vh / 2) * u, 0)
     target.rotation.set(THREE.MathUtils.degToRad(p.rx), THREE.MathUtils.degToRad(p.ry), THREE.MathUtils.degToRad(p.rz))
-    target.scale.setScalar(Math.max(0.001, (p.fit * p.w * u) / GUN_LEN))
+    const byWidth = (p.fit * p.w * u) / GUN_LEN
+    // Keep the whole (exploded) gun below the header and above the bottom edge of the screen.
+    const headerPx = (document.querySelector('header') as HTMLElement | null)?.getBoundingClientRect().height ?? 72
+    const room = 2 * Math.max(60, vh / 2 - headerPx - 18)
+    const byHeight = (Math.min(room / 1.12, vh * (vw < 700 ? 0.46 : 0.8)) * u) / heightOf(p.explode)
+    target.scale.setScalar(Math.max(0.001, Math.min(byWidth, byHeight)))
   }
 
   const t0 = performance.now()
+  // Overall height of the gun in local units (assembled → exploded), used to keep it inside the viewport.
+  const heightOf = (explode: number) => 15.2 + explode * 15.5
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+  const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
+  let last = performance.now()
+  let alphaS = 0
   function frame() {
     raf = requestAnimationFrame(frame)
+    const now = performance.now()
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
+    last = now
     const docks = [...document.querySelectorAll<HTMLElement>('[data-dock]')]
     if (!docks.length) { visible.value = false; return }
     const rects = docks.map((d) => d.getBoundingClientRect())
     const centers = rects.map((r) => r.top + r.height / 2)
     const vc = vh / 2
 
+    // The pistol is held on the centre line of the screen while the page scrolls underneath it. Between two docks it blends
+    // rotation, size, exploded state and sideways position; it lands exactly in a dock when that dock reaches the centre.
+    const sY = window.scrollY
     let i = 0
     while (i < docks.length - 1 && centers[i + 1] <= vc) i++
     const j = Math.min(i + 1, docks.length - 1)
-    const span = centers[j] - centers[i]
-    const t = i === j || span <= 0 ? 0 : ease(Math.min(1, Math.max(0, (vc - centers[i]) / span)))
     const a = readPose(docks[i], rects[i])
     const b = readPose(docks[j], rects[j])
-    const target: Pose = {
-      x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), rx: lerp(a.rx, b.rx, t), ry: lerp(a.ry, b.ry, t),
-      rz: lerp(a.rz, b.rz, t), fit: lerp(a.fit, b.fit, t), explode: lerp(a.explode, b.explode, t), dot: lerp(a.dot, b.dot, t), idle: lerp(a.idle, b.idle, t),
+    let tLin = 0
+    let y = a.y
+    if (i !== j) {
+      if (i === 0) {
+        // Leaving the hero: it starts where it sits in the hero, then glides to the middle of the screen and stays there.
+        tLin = clamp01(sY / Math.max(1, centers[1] + sY - vc))
+        y = lerp(a.y + sY, vc, smoother(clamp01(sY / (vh * 0.45))))
+      } else {
+        tLin = clamp01((vc - centers[i]) / Math.max(1, centers[j] - centers[i]))
+        y = vc
+      }
     }
-    // Before the first dock / after the last, ride along with it.
-    if (vc < centers[0]) Object.assign(target, a)
+    const t = smoother(tLin)
+    const target: Pose = {
+      x: lerp(a.x, b.x, t), y, w: lerp(a.w, b.w, t), rx: lerp(a.rx, b.rx, t), ry: lerp(a.ry, b.ry, t),
+      rz: lerp(a.rz, b.rz, t), fit: lerp(a.fit, b.fit, t), explode: lerp(a.explode, b.explode, t), dot: lerp(a.dot, b.dot, t),
+      idle: lerp(a.idle, b.idle, t), oy: lerp(a.oy, b.oy, t),
+    }
 
-    // Light smoothing so wheel steps feel continuous; position is not smoothed (it must track the page).
-    const k = first ? 1 : 0.16
-    for (const key of ['rx', 'ry', 'rz', 'fit', 'explode', 'dot', 'idle'] as const) smooth[key] = lerp(smooth[key], target[key], k)
-    smooth.x = target.x; smooth.y = target.y; smooth.w = target.w
-    first = false
+    // Frame-rate independent smoothing: rotation, size and state glide, position tracks the page almost 1:1.
+    const kr = first ? 1 : 1 - Math.exp(-dt * 9)
+    const kp = first ? 1 : 1 - Math.exp(-dt * 24)
+    for (const key of ['rx', 'ry', 'rz', 'fit', 'explode', 'dot', 'idle', 'oy'] as const) smooth[key] = lerp(smooth[key], target[key], kr)
+    for (const key of ['x', 'y', 'w'] as const) smooth[key] = lerp(smooth[key], target[key], kp)
 
     const onScreen = rects.some((r) => r.bottom > -vh * 0.2 && r.top < vh * 1.2)
+    // Always fully opaque; only hidden when no dock is anywhere near the viewport.
+    alphaS = first ? (onScreen ? 1 : 0) : lerp(alphaS, onScreen ? 1 : 0, 1 - Math.exp(-dt * 10))
+    first = false
+    if (rootEl.value) rootEl.value.style.opacity = String(alphaS)
     visible.value = onScreen
-    if (!onScreen) return
+    if (!onScreen || alphaS < 0.01) return
 
     const time = (performance.now() - t0) / 1000
     const pose = { ...smooth }
@@ -180,7 +215,10 @@ async function init() {
       pose.rx += Math.sin(time * 0.9) * 2.5 * pose.idle
       pose.y += Math.sin(time * 1.1) * 6 * pose.idle
     }
+    pose.y += pose.oy
     applyPose(rig, pose)
+    // Exploded assemblies are taller than the assembled gun: re-centre them on the pivot.
+    inner.position.set(PISTOL_OFFSET.x, PISTOL_OFFSET.y + pose.explode * 0.85, 0)
 
     // Exploded view.
     for (const [key, part] of Object.entries(pistol.parts)) {
@@ -189,8 +227,8 @@ async function init() {
     }
     // Labels follow their part.
     rig.updateMatrixWorld(true)
-    labels.forEach((l, n) => {
-      const node = labelEls.value[n]
+    labels.forEach((l, n2) => {
+      const node = labelEls.value[n2]
       if (!node) return
       const anchor = pistol.anchors[l.key].clone().add(pistol.explode[l.key as keyof typeof pistol.explode].clone().multiplyScalar(pose.explode))
       tmp.copy(anchor)
@@ -209,16 +247,15 @@ async function init() {
       dotGlow.scale.set(s, s, 1)
     }
 
-    // Holsters sit on their own docks and fade with distance from the centre line.
+    // A holster rides with the pistol and is drawn only once the pose has (almost) become that holster's pose.
     for (const [kind, h] of Object.entries(holsters)) {
       const idx = docks.findIndex((d) => d.dataset.holster === kind)
-      if (idx < 0) { h.rig.visible = false; continue }
-      const dist = Math.abs(centers[idx] - vc)
-      const op = 1 - Math.min(1, Math.max(0, (dist - vh * 0.35) / (vh * 0.4)))
+      const weight = idx < 0 ? 0 : idx === i ? 1 - t : idx === j ? t : 0
+      const op = clamp01((weight - 0.55) / 0.25)
       h.rig.visible = op > 0.01
       if (h.rig.visible) {
-        applyPose(h.rig, readPose(docks[idx], rects[idx]))
-        h.mat.forEach((m) => (m.opacity = op))
+        applyPose(h.rig, pose)
+        h.mat.forEach((m) => (m.opacity = 1))
       }
     }
 
@@ -249,7 +286,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="gun3d" :class="{ on: visible }" aria-hidden="true">
+  <div ref="rootEl" class="gun3d" :class="{ on: visible }" aria-hidden="true">
     <canvas ref="canvas" />
     <div v-for="(l, i) in labels" :key="l.key" :ref="(e) => { if (e) labelEls[i] = e as HTMLElement }" class="lbl">
       <span class="pin" />
@@ -259,8 +296,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.gun3d { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .4s; }
-.gun3d.on { opacity: 1; }
+.gun3d { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
 canvas { width: 100%; height: 100%; display: block; }
 .lbl { position: absolute; left: 0; top: 0; opacity: 0; display: flex; align-items: center; gap: .6rem; will-change: transform, opacity; }
 .pin { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--fde); background: var(--steel-950); margin-left: -4.5px; flex: none; }

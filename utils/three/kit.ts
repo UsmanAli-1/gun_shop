@@ -182,7 +182,7 @@ export function buildPistol(m: Mats, opts: { optic?: boolean } = {}): PistolPart
 // ── holsters (in pistol-local coordinates, so a holstered gun sits at identity) ──
 export function buildIwbHolster(m: Mats) {
   const g = new THREE.Group()
-  const prof: V2[] = [[-1.7, 4.05], [10.0, 4.05], [10.0, -0.95], [3.95, -0.95], [3.45, -4.0], [-0.9, -4.0], [-1.7, -1.9]]
+  const prof: V2[] = [[-1.7, 4.05], [8.8, 4.05], [8.8, -0.95], [3.95, -0.95], [3.45, -4.0], [-0.9, -4.0], [-1.7, -1.9]]
   const shell = new THREE.Mesh(extrude(shapeFrom(rounded(prof, 0.6)), 3.5, 0.35, 4), m.kydex)
   g.add(shell)
   // molded ridge following the trigger guard
@@ -197,7 +197,7 @@ export function buildIwbHolster(m: Mats) {
 
 export function buildPocketHolster(m: Mats) {
   const g = new THREE.Group()
-  const prof: V2[] = [[-2.8, 4.4], [10.3, 4.4], [10.3, -1.4], [5.6, -4.9], [-2.2, -4.9], [-2.8, -2.8]]
+  const prof: V2[] = [[-2.8, 4.4], [9.1, 4.4], [9.1, -1.4], [5.0, -4.7], [-2.2, -4.7], [-2.8, -2.8]]
   g.add(new THREE.Mesh(extrude(shapeFrom(rounded(prof, 1.2)), 3.8, 0.55, 5), m.coyote))
   // stitched seam
   const seam: THREE.Vector3[] = rounded(prof.map(([x, y]) => [x * 0.94 + 0.3, y * 0.9] as V2), 1.0).map(([x, y]) => new THREE.Vector3(x, y, 1.92))

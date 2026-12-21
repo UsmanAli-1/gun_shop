@@ -12,7 +12,17 @@ export function createStudio(canvas: HTMLCanvasElement, opts: { alpha?: boolean;
 
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  const env = new RoomEnvironment()
+  // Long soft-box strips: on a rounded metal shoulder they reflect as the crisp highlight bands you see in product photos.
+  const strip = (w: number, h: number, d: number, x: number, y: number, z: number, power: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(power) }))
+    m.position.set(x, y, z)
+    env.add(m)
+  }
+  strip(8, 0.3, 0.6, 0, 6.3, 1.2, 4)
+  strip(0.35, 4.6, 0.6, -4.6, 3.4, 2.4, 3)
+  strip(0.35, 3.6, 0.6, 4.6, 3.2, -2.2, 2.5)
+  scene.environment = pmrem.fromScene(env, 0.04).texture
   scene.environmentIntensity = 1.0
 
   // Key, rim and fill: a classic product-shot setup.

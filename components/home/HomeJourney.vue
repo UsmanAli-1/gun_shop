@@ -38,7 +38,7 @@ function addVale() {
             <div><dt>Optic</dt><dd>RMSc cut</dd></div>
           </dl>
         </div>
-        <div class="dock dock-hero" data-dock data-rx="10" data-ry="-34" data-rz="6" data-fit="0.98" data-fit-m="0.72" data-idle="1">
+        <div class="dock dock-hero" data-dock data-rx="10" data-ry="-34" data-rz="6" data-fit="0.9" data-fit-m="0.98" data-idle="1">
           <img class="dock-fallback" src="/renders/pistol.webp" alt="" width="1200" height="900" />
         </div>
       </div>
@@ -59,9 +59,9 @@ function addVale() {
           </ol>
         </div>
       </div>
-      <div class="dock dock-p1" data-dock data-rx="6" data-ry="-18" data-rz="0" data-fit="0.62" />
-      <div class="dock dock-p2" data-dock data-rx="14" data-ry="-34" data-rz="0" data-fit="0.44" data-explode="1" />
-      <div class="dock dock-p3" data-dock data-rx="10" data-ry="28" data-rz="0" data-fit="0.44" data-explode="1" />
+      <div class="dock dock-p1" data-dock data-group="parts" data-rx="6" data-ry="-18" data-rz="0" data-fit="0.62" data-fit-m="0.86" />
+      <div class="dock dock-p2" data-dock data-group="parts" data-rx="14" data-ry="-34" data-rz="0" data-fit="0.42" data-fit-m="0.62" data-explode="1" />
+      <div class="dock dock-p3" data-dock data-group="parts" data-rx="10" data-ry="28" data-rz="0" data-fit="0.42" data-fit-m="0.62" data-explode="1" />
     </section>
 
     <!-- ③ UNDER COVER — IWB holster -->
@@ -72,7 +72,7 @@ function addVale() {
           <figcaption><span>Shadowline IWB</span><span>Molded for the Vale 9, optic cut</span></figcaption>
         </figure>
         <div class="dock-wrap">
-          <div class="dock dock-holster" data-dock data-rx="4" data-ry="-26" data-rz="-90" data-fit="0.78" data-holster="iwb">
+          <div class="dock dock-holster" data-dock data-rx="4" data-ry="-26" data-rz="-90" data-fit="0.78" data-fit-m="0.9" data-holster="iwb">
             <img class="dock-fallback" src="/renders/pistol.webp" alt="" width="1200" height="900" />
           </div>
         </div>
@@ -95,7 +95,7 @@ function addVale() {
             <NuxtLink to="/product/backfield-pocket" class="btn ghost">Shop the Backfield — {{ money(39) }}</NuxtLink>
           </div>
         <div class="dock-wrap">
-          <div class="dock dock-pocket" data-dock data-rx="4" data-ry="24" data-rz="-90" data-fit="0.66" data-holster="pocket">
+          <div class="dock dock-pocket" data-dock data-rx="4" data-ry="24" data-rz="-90" data-fit="0.66" data-fit-m="0.8" data-holster="pocket">
             <img class="dock-fallback" src="/renders/pistol.webp" alt="" width="1200" height="900" />
           </div>
         </div>
@@ -116,7 +116,7 @@ function addVale() {
           <p>Motion wake turns the dot on the moment you lift the pistol. 50,000-hour battery, top-loaded so you never lose zero.</p>
           <NuxtLink to="/product/ember-micro-reflex" class="btn">Shop dot sights</NuxtLink>
         </div>
-        <div class="dock dock-dot" data-dock data-rx="16" data-ry="-118" data-rz="0" data-fit="0.85" data-dot="1">
+        <div class="dock dock-dot" data-dock data-rx="16" data-ry="-118" data-rz="0" data-fit="0.85" data-fit-m="1" data-dot="1">
           <img class="dock-fallback" src="/renders/reddot.webp" alt="" width="1200" height="900" />
         </div>
       </div>
@@ -127,7 +127,7 @@ function addVale() {
       <div class="wrap">
         <article class="land-card">
           <div class="land-stage">
-            <div class="dock dock-land" data-dock data-rx="8" data-ry="-30" data-rz="3" data-fit="0.86" data-idle="0.35">
+            <div class="dock dock-land" data-dock data-rx="8" data-ry="-30" data-rz="3" data-fit="0.86" data-fit-m="0.95" data-idle="0.35">
               <img class="dock-fallback" src="/renders/pistol.webp" alt="" width="1200" height="900" />
             </div>
           </div>
@@ -185,7 +185,7 @@ function addVale() {
 .dock-p3 { top: 220vh; }
 
 /* ③④ chapters */
-.chapter { padding-block: clamp(5rem, 4rem + 6vw, 10rem); }
+.chapter { min-height: 100svh; display: grid; align-content: center; padding-block: clamp(4rem, 3rem + 5vw, 8rem); }
 .ch-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr) minmax(0, .95fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .ch-grid.flip { grid-template-columns: minmax(0, .95fr) minmax(0, 1fr) minmax(0, .85fr); }
 .dock-wrap { position: relative; }
@@ -210,7 +210,8 @@ function addVale() {
 .dock-dot { aspect-ratio: 1; width: 100%; }
 
 /* ⑥ landing card */
-.land { padding-top: clamp(4rem, 3rem + 4vw, 7rem); }
+.land { min-height: 210svh; padding-block: 0; align-content: start; }
+.land > .wrap { position: sticky; top: 0; min-height: 100svh; display: grid; align-items: center; padding-top: var(--header-h); }
 .land-card { display: grid; grid-template-columns: 1.3fr 1fr; border: 1px solid var(--steel-700); background: linear-gradient(135deg, var(--steel-850), var(--steel-950)); overflow: hidden; }
 .land-stage { position: relative; padding: 2rem; background: radial-gradient(60% 60% at 50% 45%, #2c343d, transparent 70%); }
 .dock-land { aspect-ratio: 4 / 3; width: 100%; }
@@ -220,19 +221,20 @@ function addVale() {
 
 @media (max-width: 900px) {
   .hero-grid { grid-template-columns: 1fr; padding-top: calc(var(--header-h) + 1rem); padding-bottom: 5rem; }
-  .dock-hero { order: -1; max-width: 520px; width: 100%; margin-inline: auto; aspect-ratio: 4 / 3; }
+  .dock-hero { order: -1; max-width: 560px; width: 100%; margin-inline: auto; aspect-ratio: 4 / 3; }
   .ghost-type { display: none; }
   .hero-copy h1 { font-size: clamp(3.4rem, 15vw, 6rem); }
   .specs { grid-template-columns: repeat(2, auto); gap: 1.2rem 2rem; }
   .parts .dock { left: 0; right: 0; height: 46vh; }
   .dock-p1 { top: 48vh; } .dock-p2 { top: 148vh; } .dock-p3 { top: 248vh; }
-  .parts-sticky { align-items: start; padding-top: calc(var(--header-h) + 1.5rem); }
+  .parts-sticky { align-items: start; padding-top: calc(var(--header-h) + 1rem); }
+  .parts-copy h2 { font-size: clamp(2.2rem, 9vw, 3.4rem); margin-bottom: 0; }
   .parts-copy .lede, .checks { display: none; }
   .ch-grid, .ch-grid.flip, .dot-grid, .land-card { grid-template-columns: 1fr; }
-  .pocket .photo-card { order: -1; }
-  .dock-wrap { max-width: 360px; width: 70%; justify-self: center; }
+  .dock-wrap { max-width: 380px; width: 78%; justify-self: center; order: -1; }
+  .cover .photo-card, .pocket .photo-card { order: 3; }
   .photo-card.tall { aspect-ratio: 4 / 3; }
-  .dock-dot { max-width: 420px; justify-self: center; }
+  .dock-dot { max-width: 440px; justify-self: center; order: -1; }
   .land-info { border-left: 0; border-top: 1px solid var(--steel-700); }
 }
 
