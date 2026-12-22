@@ -55,7 +55,9 @@ export default defineNuxtConfig({
   // Static marketing/info pages are prerendered, catalog pages are cached and revalidated.
   routeRules: {
     '/': { swr: 600 },
-    '/about/**': { prerender: true },
+    '/about': { prerender: true },
+    '/about/story': { redirect: '/about#story' },
+    '/about/values': { redirect: '/about#values' },
     '/policies/**': { prerender: true },
     '/blog/**': { swr: 3600 },
     '/product/**': { swr: 600 },
@@ -71,7 +73,7 @@ export default defineNuxtConfig({
     // filter URLs like /shop?category=rifles always render the right products.
     prerender: {
       crawlLinks: false,
-      routes: ['/about', '/about/story', '/about/values', '/policies/shipping', '/policies/returns', '/policies/warranty', '/policies/terms', '/policies/privacy', '/policies/prop-65'],
+      routes: ['/about', '/policies/shipping', '/policies/returns', '/policies/warranty', '/policies/terms', '/policies/privacy', '/policies/prop-65'],
     },
   },
 

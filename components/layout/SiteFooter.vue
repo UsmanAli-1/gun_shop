@@ -9,7 +9,7 @@ const cols = [
     ['Holsters', '/shop?category=holsters'], ['Body armor', '/shop?category=armor'], ['Open box', '/open-box'],
   ] },
   { title: 'Support', links: [['Contact us', '/contact'], ['Start a return', '/returns'], ['Warranty claim', '/warranty'], ['Shipping details', '/policies/shipping'], ['Return policy', '/policies/returns'], ['Warranty policy', '/policies/warranty']] },
-  { title: 'Company', links: [['Our company', '/about'], ['Our story', '/about/story'], ['Our values', '/about/values'], ['Field notes', '/blog'], ['Dealers', '/dealers'], ['Military & LE', '/military']] },
+  { title: 'Company', links: [['About us', '/about'], ['Field notes', '/blog'], ['Dealers', '/dealers'], ['Military & LE', '/military']] },
   { title: 'Legal', links: [['Terms of use', '/policies/terms'], ['Privacy policy', '/policies/privacy'], ['Prop 65', '/policies/prop-65']] },
 ]
 </script>

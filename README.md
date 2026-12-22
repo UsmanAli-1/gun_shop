@@ -97,7 +97,7 @@ Have a real GLB model of the client's pistol? Load it with `GLTFLoader` in `Gun3
 
 `/` · `/shop` (+ `?category=`, `?q=`, `?deals=1`, `?sort=`) · `/product/[slug]` · `/gear` · `/open-box` · `/cart` ·
 `/checkout` · `/account/login` · `/contact` · `/returns` · `/warranty` · `/military` · `/dealers` ·
-`/about` · `/about/story` · `/about/values` · `/blog` · `/blog/[slug]` · `/policies/[shipping|returns|warranty|terms|privacy|prop-65]`
+`/about` (company, story, values, programs on one page) · `/blog` · `/blog/[slug]` · `/policies/[shipping|returns|warranty|terms|privacy|prop-65]`
 
 
 ## Currency, brand and photos

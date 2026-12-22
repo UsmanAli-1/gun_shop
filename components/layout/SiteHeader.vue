@@ -22,14 +22,11 @@ const shopGroups = [
 ]
 
 const nav = [
+  { key: 'home', label: 'Home', to: '/' },
   { key: 'shop', label: 'Shop', to: '/shop' },
   { key: 'gear', label: 'Armor & gear', to: '/gear' },
-  { key: 'support', label: 'Support', children: [
-    { label: 'Contact us', to: '/contact' }, { label: 'Start a return', to: '/returns' }, { label: 'Warranty claim', to: '/warranty' },
-    { label: 'Shipping details', to: '/policies/shipping' }, { label: 'Return policy', to: '/policies/returns' }, { label: 'Warranty policy', to: '/policies/warranty' },
-  ] },
-  { key: 'programs', label: 'Programs', children: [{ label: 'Military & law enforcement', to: '/military' }, { label: 'Dealer application', to: '/dealers' }] },
-  { key: 'about', label: 'About', children: [{ label: 'Our company', to: '/about' }, { label: 'Our story', to: '/about/story' }, { label: 'Our values', to: '/about/values' }] },
+  { key: 'contact', label: 'Contact', to: '/contact' },
+  { key: 'about', label: 'About us', to: '/about' },
   { key: 'blog', label: 'Field notes', to: '/blog' },
 ]
 
@@ -55,16 +52,7 @@ function submitSearch() {
 
       <nav class="primary" aria-label="Main">
         <div v-for="item in nav" :key="item.key" class="nav-item" @mouseenter="openMenu(item.key)" @mouseleave="closeMenu">
-          <NuxtLink v-if="item.to" :to="item.to" class="nav-link" :aria-expanded="item.key === 'shop' ? menu === 'shop' : undefined" @focus="item.key === 'shop' && openMenu('shop')">{{ item.label }}</NuxtLink>
-          <button v-else class="nav-link" :aria-expanded="menu === item.key" @click="menu = menu === item.key ? null : item.key">
-            {{ item.label }}
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-          </button>
-          <Transition name="drop">
-            <div v-if="item.children && menu === item.key" class="dropdown">
-              <NuxtLink v-for="c in item.children" :key="c.to" :to="c.to">{{ c.label }}</NuxtLink>
-            </div>
-          </Transition>
+          <NuxtLink :to="item.to" class="nav-link" :aria-expanded="item.key === 'shop' ? menu === 'shop' : undefined" @focus="item.key === 'shop' && openMenu('shop')">{{ item.label }}</NuxtLink>
         </div>
       </nav>
 
@@ -124,14 +112,7 @@ function submitSearch() {
             <summary>{{ g.title }}</summary>
             <NuxtLink v-for="l in g.links" :key="l.to" :to="l.to">{{ l.label }}</NuxtLink>
           </details>
-          <NuxtLink to="/gear" class="m-top">Armor & gear</NuxtLink>
-          <template v-for="item in nav.filter((n) => n.children)" :key="item.key">
-            <details>
-              <summary>{{ item.label }}</summary>
-              <NuxtLink v-for="c in item.children" :key="c.to" :to="c.to">{{ c.label }}</NuxtLink>
-            </details>
-          </template>
-          <NuxtLink to="/blog" class="m-top">Field notes</NuxtLink>
+          <NuxtLink v-for="item in nav.filter((n) => n.key !== 'shop')" :key="item.key" :to="item.to" class="m-top">{{ item.label }}</NuxtLink>
           <NuxtLink to="/account/login" class="m-top">Sign in</NuxtLink>
         </div>
       </nav>
@@ -147,10 +128,7 @@ function submitSearch() {
 .primary { display: flex; gap: .25rem; margin-inline: auto; }
 .nav-item { position: relative; }
 .nav-link { display: inline-flex; align-items: center; gap: .4rem; height: var(--header-h); padding: 0 .9rem; background: none; border: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.12rem; letter-spacing: .02em; color: var(--bone-dim); transition: color .2s; }
-.nav-link:hover, .nav-link[aria-expanded='true'], .nav-link.router-link-active { color: var(--bone); }
-.dropdown { position: absolute; top: calc(var(--header-h) - 6px); left: 0; min-width: 240px; padding: .6rem; background: var(--steel-850); border: 1px solid var(--steel-700); display: grid; }
-.dropdown a { padding: .6rem .8rem; color: var(--bone-dim); }
-.dropdown a:hover { background: var(--steel-800); color: var(--bone); }
+.nav-link:hover, .nav-link[aria-expanded='true'], .nav-link.router-link-active:not([href='/']), .nav-link[href='/'].router-link-exact-active { color: var(--bone); }
 
 .tools { display: flex; gap: .25rem; align-items: center; }
 .icon-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; color: var(--bone); }
@@ -175,7 +153,7 @@ function submitSearch() {
 .search input { flex: 1; min-height: 52px; padding: 0 1rem; background: var(--steel-950); border: 1px solid var(--steel-600); font-size: 1.1rem; }
 .search input:focus { outline: none; border-color: var(--fde); }
 
-.mobile { position: fixed; inset: var(--header-h) 0 0; overflow-y: auto; background: var(--steel-900); padding-block: 1rem 3rem; }
+.mobile { position: absolute; top: var(--header-h); left: 0; right: 0; height: calc(100dvh - var(--header-h)); overflow-y: auto; background: var(--steel-900); padding-block: 1rem 3rem; }
 .mobile details { border-bottom: 1px solid var(--steel-700); padding: .8rem 0; }
 .mobile summary { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; cursor: pointer; list-style: none; }
 .mobile details a { display: block; padding: .5rem 0 .5rem 1rem; color: var(--bone-dim); }

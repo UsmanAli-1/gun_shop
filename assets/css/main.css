@@ -73,7 +73,7 @@ html[data-theme='light'] {
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); }
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); }
 body {
   margin: 0;
   transition: background-color .25s, color .25s;
@@ -187,3 +187,13 @@ p { margin: 0; }
 
 /* 3D fallback: when WebGL isn't available, home-page docks show their pre-rendered image. */
 html.no-3d .dock-fallback { display: block !important; }
+
+/* ── Scrollbars: slim, rounded, themed ── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--steel-950); }
+::-webkit-scrollbar-thumb { background: var(--steel-600); border-radius: 10px; border: 3px solid var(--steel-950); min-height: 48px; transition: background .2s; }
+::-webkit-scrollbar-thumb:hover { background: var(--fde); }
+::-webkit-scrollbar-corner { background: var(--steel-950); }
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: var(--steel-600) var(--steel-950); }
+}

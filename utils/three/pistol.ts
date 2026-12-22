@@ -88,8 +88,9 @@ function rounded(pts: V2[], r: number, seg = 5): V2[] {
 }
 
 /** A ribbon that follows a 2D polyline and spans z ± halfWidth, set just off the surface; UVs are in cm so a stipple texture tiles evenly. */
-function ribbon(line: V2[], halfWidth: number, offset: number) {
+function ribbon(line: V2[], halfWidth: number, offset: number, crown = 0) {
   const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = []
+  const cols = crown > 0 ? 9 : 2
   let run = 0
   line.forEach((p, i) => {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)]
@@ -99,12 +100,21 @@ function ribbon(line: V2[], halfWidth: number, offset: number) {
     let nx = ty, ny = -tx
     if (nx > 0) { nx = -nx; ny = -ny } // outward = towards the rear
     if (i > 0) run += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1])
-    for (const z of [-halfWidth, halfWidth]) {
-      pos.push(p[0] + nx * offset, p[1] + ny * offset, z)
-      nrm.push(nx, ny, 0)
+    for (let c = 0; c < cols; c++) {
+      const z = -halfWidth + (2 * halfWidth * c) / (cols - 1)
+      // a crowned strap: it bulges outward in the middle, so light rolls across it instead of flashing off a flat band
+      const u = z / halfWidth
+      const off = offset + crown * (1 - u * u)
+      const nzs = (2 * crown * z) / (halfWidth * halfWidth)
+      const nl = Math.hypot(nx, ny, nzs)
+      pos.push(p[0] + nx * off, p[1] + ny * off, z)
+      nrm.push(nx / nl, ny / nl, nzs / nl)
       uv.push(z, run)
     }
-    if (i > 0) { const k = i * 2; idx.push(k - 2, k - 1, k + 1, k - 2, k + 1, k) }
+    if (i > 0) {
+      const k = i * cols
+      for (let c = 0; c < cols - 1; c++) idx.push(k - cols + c, k - cols + c + 1, k + c + 1, k - cols + c, k + c + 1, k + c)
+    }
   })
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -394,8 +404,9 @@ function pistolMaterials(finish: PistolFinish) {
       roughnessMap: wear.rough, normalMap: wear.normal, normalScale: new THREE.Vector2(0.22, 0.22),
       clearcoat: finish === 'stainless' ? 0 : 0.1, clearcoatRoughness: 0.55,
     }),
-    frame: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.74, normalMap: poly, normalScale: new THREE.Vector2(0.55, 0.55), sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#2a2d31') }),
-    grip: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.78, normalMap: stipple, normalScale: new THREE.Vector2(1.25, 1.25) }),
+    frame: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.84, specularIntensity: 0.55, normalMap: poly, normalScale: new THREE.Vector2(0.55, 0.55), sheen: 0.1, sheenRoughness: 0.7, sheenColor: new THREE.Color('#17191c') }),
+    grip: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.9, specularIntensity: 0.4, normalMap: stipple, normalScale: new THREE.Vector2(1.0, 1.0) }),
+    plate: new THREE.MeshPhysicalMaterial({ color: '#16181b', metalness: 0.55, roughness: 0.6, normalMap: wear.normal, normalScale: new THREE.Vector2(0.25, 0.25) }),
     polymer: new THREE.MeshPhysicalMaterial({ color: '#141517', metalness: 0, roughness: 0.5, normalMap: poly, normalScale: new THREE.Vector2(0.4, 0.4) }),
     trigger: new THREE.MeshPhysicalMaterial({ color: '#141516', metalness: 0, roughness: 0.55 }),
     steel: new THREE.MeshStandardMaterial({ color: '#9ca2a8', metalness: 1, roughness: 0.3 }),
@@ -604,13 +615,26 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   parts.slide.add(liner)
 
   // slide cover plate and firing-pin hole on the rear face
-  const plate = rbox(1.5, 0.75, 0.08, x0 - 0.02, 1.55, 0, m.darkSteel, 0.05)
+  const plate = rbox(1.9, 1.2, 0.07, x0 - 0.015, 1.72, 0, m.plate, 0.1)
   plate.rotation.y = Math.PI / 2
   parts.slide.add(plate)
-  const pin = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), m.cavity)
+  // the slot the plate slides in, the firing-pin hole and the striker's retaining pin
+  for (const dz of [-1, 1]) {
+    const groove = rbox(0.02, 1.3, 0.03, x0 - 0.005, 1.72, dz * 1.0, m.cavity, 0.005)
+    groove.rotation.y = Math.PI / 2
+    parts.slide.add(groove)
+  }
+  const pin = new THREE.Mesh(new THREE.CircleGeometry(0.1, 18), m.cavity)
   pin.rotation.y = -Math.PI / 2
-  pin.position.set(x0 - 0.075, 2.25, 0)
+  pin.position.set(x0 - 0.056, 1.95, 0)
   parts.slide.add(pin)
+  const pinRing = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.16, 18), m.steel)
+  pinRing.rotation.y = -Math.PI / 2
+  pinRing.position.set(x0 - 0.055, 1.95, 0)
+  parts.slide.add(pinRing)
+  const striker = rbox(0.34, 0.05, 0.02, x0 - 0.06, 1.38, 0, m.cavity, 0.01)
+  striker.rotation.y = Math.PI / 2
+  parts.slide.add(striker)
 
   // ejection port (from the reference photo): a shallow window. Rear part = extractor under a thin top bridge,
   // front part = the barrel hood's flat face with its serial number just under the slide top.
@@ -690,9 +714,7 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
     return panel
   }, parts.frame)
   // the back strap carries the same stippling as the side panels
-  const strap = new THREE.Mesh(ribbon(BACKSTRAP, 0.95, 0.03), m.grip)
-  strap.material = (m.grip as THREE.MeshPhysicalMaterial).clone()
-  ;(strap.material as THREE.MeshPhysicalMaterial).side = THREE.DoubleSide
+  const strap = new THREE.Mesh(ribbon(BACKSTRAP, 0.95, 0.03, 0.09), m.grip)
   parts.frame.add(strap)
   // dust cover step with accessory rail slots
   parts.frame.add(rbox(4.9, 1.2, 2.52, 5.6, 0.38, 0, m.frame, 0.1))

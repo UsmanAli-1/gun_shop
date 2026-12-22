@@ -121,6 +121,14 @@ async function init() {
   flash.renderOrder = 10
   flash.visible = false
   pistol.root.add(flash)
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.85, 5.5, 18, 1, true).rotateZ(-Math.PI / 2).translate(2.9, 0, 0),
+    new THREE.MeshBasicMaterial({ color: '#ffb23d', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide }),
+  )
+  flame.position.copy(fx.muzzle)
+  flame.renderOrder = 9
+  flame.visible = false
+  pistol.root.add(flame)
   const muzzleLight = new THREE.PointLight('#ffb35c', 0, 70, 2)
   muzzleLight.position.copy(fx.muzzle).add(new THREE.Vector3(1.4, 0.6, 1.2))
   pistol.root.add(muzzleLight)
@@ -265,9 +273,9 @@ async function init() {
   window.addEventListener('pointercancel', onUp)
 
   // ── the shot ──
-  type Shot = { t0: number; q: THREE_NS.Quaternion; pg: THREE_NS.Vector3; sx: number; sy: number; bang: boolean; hit: boolean; m0: THREE_NS.Vector3; dir: THREE_NS.Vector3 }
+  type Shot = { t0: number; pg: THREE_NS.Vector3; c: THREE_NS.Vector3; sx: number; sy: number; bang: boolean; hit: boolean; m0: THREE_NS.Vector3; aim: THREE_NS.Vector3 }
   let shot: Shot | null = null
-  const SWING = 0.2, BANG = 0.22, FLIGHT = 0.3, HOLD = 0.7, BACK = 1.05
+  const BANG = 0.09, FLIGHT = 0.3, TAIL = 0.9
   const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
   const easeInOut = (t: number) => t * t * (3 - 2 * t)
   const UP = new THREE.Vector3(0, 1, 0)
@@ -281,24 +289,23 @@ async function init() {
     fired = true
     rig.updateMatrixWorld(true)
     const m0 = pistol.root.localToWorld(fx.muzzle.clone())
-    const a = new THREE.Vector3(1, 0, 0).transformDirection(pistol.root.matrixWorld)
-    // The bullet is fired at the glass: the pistol swings round until the muzzle looks at the viewer, and the screen
-    // cracks exactly where the bullet arrives. Solve for the final turn first (the muzzle moves as the gun turns).
-    const c = rig.position.clone()
-    const camP = camera.position.clone()
-    const q = new THREE.Quaternion().setFromUnitVectors(a, camP.clone().sub(c).normalize())
-    let pg = new THREE.Vector3(), mp = m0.clone()
-    let sm = new THREE.Vector3()
-    for (let n = 0; n < 6; n++) {
-      mp = m0.clone().sub(c).applyQuaternion(q).add(c)
-      sm = mp.clone().project(camera)
-      // land a little nearer the middle of the screen than the muzzle itself, so the crack is well framed
-      const aim = new THREE.Vector3(sm.x * 0.85, sm.y * 0.85, 0.5).unproject(camera).sub(camera.position).normalize()
-      pg = camera.position.clone().addScaledVector(aim, 9)
-      q.setFromUnitVectors(a, pg.clone().sub(mp).normalize())
-    }
-    const k = 0.85
-    shot = { t0: performance.now(), q, pg, sx: (sm.x * k * 0.5 + 0.5) * vw, sy: (-sm.y * k * 0.5 + 0.5) * vh, bang: false, hit: false, m0: mp.clone(), dir: pg.clone().sub(mp).normalize() }
+    const aim = new THREE.Vector3(1, 0, 0).transformDirection(pistol.root.matrixWorld)
+    // The pistol fires where it points. Follow the barrel's line across the screen from the muzzle: that is the part
+    // of the glass the bullet goes through, so that is where it breaks.
+    const p0 = m0.clone().project(camera)
+    const p1 = m0.clone().addScaledVector(aim, 30).project(camera)
+    const mx = (p0.x * 0.5 + 0.5) * vw, my = (-p0.y * 0.5 + 0.5) * vh
+    let dx = (p1.x - p0.x) * 0.5 * vw, dy = -(p1.y - p0.y) * 0.5 * vh
+    const len = Math.hypot(dx, dy)
+    const reach = Math.min(Math.max(Math.min(vw, vh) * 0.3, 150), 320)
+    if (len > 8) { dx = (dx / len) * reach; dy = (dy / len) * reach } else { dx = 0; dy = 0 }
+    const pad = Math.min(130, vw * 0.3)
+    const top = ((document.querySelector('header') as HTMLElement | null)?.getBoundingClientRect().height ?? 70) + pad * 0.7
+    const sx = Math.min(Math.max(mx + dx, pad), Math.max(pad, vw - pad))
+    const sy = Math.min(Math.max(my + dy, top), Math.max(top, vh - pad))
+    const target = new THREE.Vector3((sx / vw) * 2 - 1, -(sy / vh) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize()
+    const pg = camera.position.clone().addScaledVector(target, 9)
+    shot = { t0: performance.now(), pg, c: m0.clone(), sx, sy, bang: false, hit: false, m0: m0.clone(), aim }
   }
 
   /** Aim swing, recoil and trigger/slide travel for the current moment of the shot (applied after the pose). */
@@ -308,27 +315,23 @@ async function init() {
     let slideBack = 0, trigBack = 0
     if (shot) {
       const st = shotTime(now)
-      const sw = st < SWING ? easeOut(st / SWING) : 1
-      const rt = st < HOLD ? 1 : 1 - easeInOut(Math.min(1, (st - HOLD) / (BACK - HOLD)))
-      qK.identity().slerp(shot.q, Math.min(sw, rt))
-      rig.quaternion.premultiply(qK)
       const e = st - BANG
       if (e >= 0) {
         const kick = (1 - Math.exp(-e * 70)) * Math.exp(-e * 8)
-        rig.position.addScaledVector(shot.dir, -kick * 1.2 * rig.scale.x)
-        qKick.setFromAxisAngle(vA.crossVectors(shot.dir, UP).normalize(), 0.17 * kick)
+        rig.position.addScaledVector(shot.aim, -kick * 1.2 * rig.scale.x)
+        qKick.setFromAxisAngle(vA.crossVectors(shot.aim, UP).normalize(), 0.17 * kick)
         rig.quaternion.premultiply(qKick)
         slideBack = e < 0.04 ? e / 0.04 : Math.exp(-(e - 0.04) * 20)
       }
-      trigBack = st < 0.14 ? easeOut(st / 0.14) : e < 0.1 ? 1 : 1 - Math.min(1, (e - 0.1) / 0.14)
-      if (st > BACK + 0.45) { shot = null; bullet.visible = false; (window as any).__shotT = undefined }
+      trigBack = st < BANG ? easeOut(st / BANG) : e < 0.1 ? 1 : 1 - Math.min(1, (e - 0.1) / 0.14)
+      if (st > BANG + FLIGHT + TAIL) { shot = null; bullet.visible = false; (window as any).__shotT = undefined }
     }
     return { slideBack, trigBack }
   }
 
   function pageShake(px: number) {
     if (reduced) return
-    const hero = document.querySelector('.hero') as HTMLElement | null
+    const hero = document.querySelector('.hero-grid') as HTMLElement | null
     hero?.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px * 0.6}px)` }, { transform: `translate(${-px * 0.8}px,${px * 0.5}px)` }, { transform: `translate(${px * 0.45}px,${px * 0.3}px)` }, { transform: 'translate(0,0)' }], { duration: 280, easing: 'ease-out' })
   }
 
@@ -342,7 +345,7 @@ async function init() {
     for (let n = 0; n < 12; n++) {
       const sh = document.createElement('i')
       sh.className = 'shard'
-      const size = 7 + Math.random() * 22, ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 110
+      const size = 7 + Math.random() * 22, ang = Math.random() * Math.PI * 2, dist = 25 + Math.random() * 85
       const tri = `${Math.random() * 30}% 0,100% ${Math.random() * 60}%,${30 + Math.random() * 40}% 100%`
       sh.style.cssText = `left:${x + Math.cos(ang) * Math.random() * 50}px;top:${y + Math.sin(ang) * Math.random() * 50}px;width:${size}px;height:${size * (0.6 + Math.random() * 0.8)}px;--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist * 0.5}px;--fall:${140 + Math.random() * 340}px;--rot:${(Math.random() - 0.5) * 600}deg;animation-delay:${Math.random() * 0.06}s;clip-path:polygon(${tri})`
       wrap.appendChild(sh)
@@ -370,7 +373,8 @@ async function init() {
         shot.bang = true
         rig.updateMatrixWorld(true)
         shot.m0.copy(pistol.root.localToWorld(fx.muzzle.clone()))
-        shot.dir.copy(shot.pg).sub(shot.m0).normalize()
+        shot.aim.set(1, 0, 0).transformDirection(pistol.root.matrixWorld)
+        shot.c.copy(shot.m0).addScaledVector(shot.aim, shot.pg.distanceTo(shot.m0) * 0.4)
         playShot()
         pageShake(5)
         shakeAmp = Math.max(shakeAmp, 0.3)
@@ -389,7 +393,7 @@ async function init() {
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 }))
           const fromPort = n >= 7
           sp.position.copy(fromPort ? port : shot.m0)
-          const v = shot.dir.clone().multiplyScalar(fromPort ? 1 : 5 + Math.random() * 9).multiplyScalar(s)
+          const v = shot.aim.clone().multiplyScalar(fromPort ? 1 : 5 + Math.random() * 9).multiplyScalar(s)
           v.add(new THREE.Vector3((Math.random() - 0.5) * 3, 1.2 + Math.random() * 2, (Math.random() - 0.5) * 3).multiplyScalar(s))
           scene.add(sp)
           puffs.push({ s: sp, v, born: now, life: 1.3 + Math.random() * 1.1, s0: (fromPort ? 0.8 : 1.4) * s, s1: (fromPort ? 2.4 : 5 + Math.random() * 3) * s, a: fromPort ? 0.3 : 0.55, spin: (Math.random() - 0.5) * 2 })
@@ -398,9 +402,10 @@ async function init() {
       }
       if (shot.bang && !shot.hit) {
         const tau = Math.min(1, (st - BANG) / FLIGHT)
-        const e = Math.pow(tau, 2.1)
-        bullet.position.lerpVectors(shot.m0, shot.pg, e)
-        bullet.quaternion.setFromUnitVectors(UP, shot.dir)
+        const e = Math.pow(tau, 1.9), q = 1 - e
+        bullet.position.set(0, 0, 0).addScaledVector(shot.m0, q * q).addScaledVector(shot.c, 2 * q * e).addScaledVector(shot.pg, e * e)
+        vA.set(0, 0, 0).addScaledVector(shot.c.clone().sub(shot.m0), 2 * q).addScaledVector(shot.pg.clone().sub(shot.c), 2 * e).normalize()
+        bullet.quaternion.setFromUnitVectors(UP, vA)
         bullet.rotateY(st * 60)
         bullet.scale.setScalar(s * 1.05)
         trail.scale.set(1, 0.6 + tau * 0.8, 1)
@@ -413,8 +418,11 @@ async function init() {
         flash.scale.setScalar(10 * (0.5 + k * 0.6))
         flash.material.opacity = Math.min(1, k * 1.4)
         flash.material.rotation = Math.random() * Math.PI
+        flame.visible = true
+        flame.scale.set(0.6 + k * 0.7, 1 + k * 0.5, 1 + k * 0.5)
+        ;(flame.material as THREE_NS.MeshBasicMaterial).opacity = 0.75 * k
         muzzleLight.intensity = 260 * k * k
-      } else { flash.visible = false; muzzleLight.intensity = 0 }
+      } else { flash.visible = false; flame.visible = false; muzzleLight.intensity = 0 }
     }
     // smoke
     for (let n = puffs.length - 1; n >= 0; n--) {
@@ -718,10 +726,10 @@ html.gun-aim, html.gun-aim * { cursor: crosshair !important; }
 .crack-wrap.out { opacity: 0; }
 .crack-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .crack .d { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: butt; animation: crack-draw .22s cubic-bezier(.2, .7, .2, 1) both; }
-.crack .light .m { stroke-width: 1.5; }
-.crack .light .f { stroke-width: .9; opacity: .85; }
-.crack .shadow .m { stroke-width: 3; }
-.crack .shadow .f { stroke-width: 2; }
+.crack .light .m { stroke-width: 1.3; }
+.crack .light .f { stroke-width: .8; opacity: .85; }
+.crack .shadow .m { stroke-width: 2.6; }
+.crack .shadow .f { stroke-width: 1.7; }
 .crack .facets, .crack .crater, .crack .whiten { animation: crack-fade .3s ease-out both; }
 @keyframes crack-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes crack-fade { from { opacity: 0; } to { opacity: 1; } }
