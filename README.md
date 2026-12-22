@@ -105,3 +105,11 @@ Have a real GLB model of the client's pistol? Load it with `GLTFLoader` in `Gun3
 - Prices are stored in USD in `server/data/catalog.ts` and shown in Pakistani rupees: `money()` in `utils/format.ts` multiplies by `USD_TO_PKR` (280). Change that one number to update every price.
 - Brand name, contact details and the shipping threshold live in `app.config.ts`; the emblem is `public/brand/logo.webp` and is used by `components/ui/LogoMark.vue`.
 - Product photos are downloaded into `public/photos/` (three widths each) and listed in `utils/media.ts` with a link back to the Unsplash page they came from (Unsplash License, free for commercial use).
+
+
+## Hero interaction
+On the home page the hero pistol is playable while the page is at the top:
+
+- Drag it to turn it (it eases back to rest), and it leans gently towards the cursor.
+- Click or tap the trigger: the pistol swings to face you, fires, and the bullet cracks the screen. The cracked glass stays for five seconds.
+- The effect is built from `components/home/Gun3D.client.vue` (aim, recoil, flash, casing, smoke, bullet), `utils/glassCrack.ts` (procedural cracks as SVG) and `utils/sfx.ts` (synthesized sounds, with a mute button under the pistol).

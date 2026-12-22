@@ -18,11 +18,21 @@
  *   data-oy / data-oy-m          nudge the pistol down (+) or up (−) by this many vh (desktop / phones)
  */
 import type * as THREE_NS from 'three'
+import { crackSvg } from '~/utils/glassCrack'
+import { playShot, playGlass, sfxOn, setSfx, warmAudio } from '~/utils/sfx'
 
 const emit = defineEmits<{ ready: []; fail: [] }>()
 const canvas = ref<HTMLCanvasElement>()
 const visible = ref(false)
 const rootEl = ref<HTMLElement>()
+const glassEl = ref<HTMLElement>()
+const flashEl = ref<HTMLElement>()
+const hintEl = ref<HTMLElement>()
+const coachEl = ref<HTMLElement>()
+const sound = ref(true)
+const touchy = ref(false)
+function toggleSound() { sound.value = !sound.value; setSfx(sound.value) }
+let audioWarm = () => {}
 
 const labels = [
   { key: 'optic', t: 'Red dot optic', d: 'RMR footprint, 3 MOA' },
@@ -46,6 +56,8 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 
 let unmounted = false
 onMounted(() => {
+  sound.value = sfxOn()
+  touchy.value = window.matchMedia('(hover: none)').matches
   init().catch((e) => {
     // Never take the page down: fall back to the static renders in each dock.
     console.warn('[Gun3D] 3D view disabled:', e)
@@ -87,6 +99,64 @@ async function init() {
 
   const dotGlow = pistol.root.getObjectByName('dotGlow') as THREE_NS.Sprite
 
+  // ── firing effect assets (muzzle flash, light, smoke, casing, bullet) ──
+  const fx = pistol.fx
+  const star = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256
+    const x = c.getContext('2d')!
+    const g = x.createRadialGradient(128, 128, 0, 128, 128, 128)
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.16, 'rgba(255,238,175,.95)'); g.addColorStop(0.5, 'rgba(255,150,40,.4)'); g.addColorStop(1, 'rgba(255,90,0,0)')
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256)
+    x.translate(128, 128)
+    for (let k = 0; k < 9; k++) {
+      x.save(); x.rotate((k / 9) * Math.PI * 2 + 0.3)
+      const L = 74 + (k % 3) * 26
+      const lg = x.createLinearGradient(0, 0, L, 0); lg.addColorStop(0, 'rgba(255,242,205,.95)'); lg.addColorStop(1, 'rgba(255,150,40,0)')
+      x.fillStyle = lg; x.beginPath(); x.moveTo(0, -5); x.lineTo(L, 0); x.lineTo(0, 5); x.fill(); x.restore()
+    }
+    return new THREE.CanvasTexture(c)
+  })()
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, opacity: 0 }))
+  flash.position.copy(fx.muzzle)
+  flash.renderOrder = 10
+  flash.visible = false
+  pistol.root.add(flash)
+  const muzzleLight = new THREE.PointLight('#ffb35c', 0, 70, 2)
+  muzzleLight.position.copy(fx.muzzle).add(new THREE.Vector3(1.4, 0.6, 1.2))
+  pistol.root.add(muzzleLight)
+
+  const puffTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128
+    const x = c.getContext('2d')!
+    for (let k = 0; k < 7; k++) {
+      const cx = 64 + (Math.random() - 0.5) * 34, cy = 64 + (Math.random() - 0.5) * 34, r = 26 + Math.random() * 22
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r)
+      g.addColorStop(0, 'rgba(205,205,205,.42)'); g.addColorStop(1, 'rgba(205,205,205,0)')
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128)
+    }
+    return new THREE.CanvasTexture(c)
+  })()
+  type Puff = { s: THREE_NS.Sprite; v: THREE_NS.Vector3; born: number; life: number; s0: number; s1: number; a: number; spin: number }
+  const puffs: Puff[] = []
+  type Casing = { m: THREE_NS.Mesh; v: THREE_NS.Vector3; w: THREE_NS.Vector3; born: number }
+  const casings: Casing[] = []
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a64a', metalness: 1, roughness: 0.26 })
+  const caseGeo = new THREE.LatheGeometry([[0, 0], [0.5, 0], [0.52, 0.12], [0.5, 0.2], [0.5, 1.45], [0.43, 1.72], [0.4, 1.9], [0.3, 1.9], [0.3, 0.4], [0, 0.4]].map(([a, b]) => new THREE.Vector2(a, b)), 18)
+  const bullet = new THREE.Group()
+  bullet.add(new THREE.Mesh(
+    new THREE.LatheGeometry([[0, 0], [0.44, 0], [0.46, 0.2], [0.46, 1.0], [0.4, 1.35], [0.26, 1.7], [0.1, 1.95], [0, 2.02]].map(([a, b]) => new THREE.Vector2(a, b)), 22),
+    new THREE.MeshStandardMaterial({ color: '#c98550', metalness: 1, roughness: 0.2, envMapIntensity: 1.6 }),
+  ))
+  const trail = new THREE.Mesh(
+    new THREE.ConeGeometry(0.4, 6, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#ffb866', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+  )
+  trail.rotation.x = Math.PI
+  trail.position.y = -3
+  bullet.add(trail)
+  bullet.visible = false
+  scene.add(bullet)
+
   function holsterRig(obj: THREE_NS.Object3D) {
     const r = new THREE.Group()
     const i = new THREE.Group()
@@ -124,6 +194,254 @@ async function init() {
   }
   resize()
   window.addEventListener('resize', resize)
+  audioWarm = () => { if (sfxOn()) warmAudio() }
+
+  // ── interaction: drag to turn the pistol, click the trigger to fire ──
+  const ray = new THREE.Raycaster()
+  const ndc = new THREE.Vector2()
+  const userRot = { x: 0, y: 0 }
+  const tilt = { x: 0, y: 0 }
+  const ptr = { x: -1, y: -1, type: 'mouse', dirty: false }
+  let canPlay = false
+  let drag: null | { x: number; y: number; moved: number; trigger: boolean; id: number } = null
+  let lastTouch = 0
+  let hover: 'none' | 'gun' | 'trigger' = 'none'
+  let idleCalm = 1
+  let fired = false
+  let shakeAmp = 0
+  const html = document.documentElement
+  const setCursor = (c: '' | 'gun-grab' | 'gun-grabbing' | 'gun-aim') => { for (const k of ['gun-grab', 'gun-grabbing', 'gun-aim']) html.classList.toggle(k, k === c) }
+  const trigBox = new THREE.Box3()
+  const trigC = new THREE.Vector3()
+  function trigScreen() {
+    trigBox.setFromObject(fx.trigger).getCenter(trigC)
+    trigC.project(camera)
+    return { x: (trigC.x * 0.5 + 0.5) * vw, y: (-trigC.y * 0.5 + 0.5) * vh }
+  }
+  function pick(px: number, py: number) {
+    ndc.set((px / vw) * 2 - 1, -(py / vh) * 2 + 1)
+    ray.setFromCamera(ndc, camera)
+    const hits = ray.intersectObject(pistol.root, true)
+    const ts = trigScreen()
+    const rad = Math.max(ptr.type === 'touch' ? 34 : 20, (1.9 * rig.scale.x) / (VIS_H / vh))
+    const nearTrig = Math.hypot(px - ts.x, py - ts.y) < rad
+    return { gun: hits.length > 0 || nearTrig, trigger: nearTrig || (hits.length > 0 && hits[0].object === fx.trigger) }
+  }
+  const isUi = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('a, button, input, select, textarea, label, header, nav, summary')
+  function onMove(e: PointerEvent) {
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.type = e.pointerType; ptr.dirty = true
+    if (drag && e.pointerId === drag.id) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+      drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy)
+      if (drag.moved > 8 && !shot) {
+        userRot.y += dx * 0.5
+        userRot.x = Math.max(-40, Math.min(40, userRot.x + dy * 0.35))
+        lastTouch = performance.now()
+        fired = true // they found it: stop pulsing the hint
+        setCursor('gun-grabbing')
+      }
+    }
+  }
+  function onDown(e: PointerEvent) {
+    if (!canPlay || shot || e.button !== 0 || isUi(e.target)) return
+    ptr.type = e.pointerType
+    const p = pick(e.clientX, e.clientY)
+    if (!p.gun) return
+    drag = { x: e.clientX, y: e.clientY, moved: 0, trigger: p.trigger, id: e.pointerId }
+    if (e.pointerType !== 'touch') { e.preventDefault(); document.body.style.userSelect = 'none' }
+  }
+  function onUp(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return
+    const d = drag
+    drag = null
+    document.body.style.userSelect = ''
+    userRot.y = ((((userRot.y + 180) % 360) + 360) % 360) - 180
+    if (d.trigger && d.moved < 8 && canPlay) fire()
+    setCursor(hover === 'trigger' ? 'gun-aim' : hover === 'gun' ? 'gun-grab' : '')
+  }
+  window.addEventListener('pointermove', onMove, { passive: true })
+  window.addEventListener('pointerdown', onDown)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+
+  // ── the shot ──
+  type Shot = { t0: number; q: THREE_NS.Quaternion; pg: THREE_NS.Vector3; sx: number; sy: number; bang: boolean; hit: boolean; m0: THREE_NS.Vector3; dir: THREE_NS.Vector3 }
+  let shot: Shot | null = null
+  const SWING = 0.2, BANG = 0.22, FLIGHT = 0.3, HOLD = 0.7, BACK = 1.05
+  const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+  const easeInOut = (t: number) => t * t * (3 - 2 * t)
+  const UP = new THREE.Vector3(0, 1, 0)
+  const qK = new THREE.Quaternion()
+  const qKick = new THREE.Quaternion()
+  const vA = new THREE.Vector3()
+
+  function fire() {
+    if (shot || !canPlay) return
+    audioWarm()
+    fired = true
+    rig.updateMatrixWorld(true)
+    const m0 = pistol.root.localToWorld(fx.muzzle.clone())
+    const a = new THREE.Vector3(1, 0, 0).transformDirection(pistol.root.matrixWorld)
+    // The bullet is fired at the glass: the pistol swings round until the muzzle looks at the viewer, and the screen
+    // cracks exactly where the bullet arrives. Solve for the final turn first (the muzzle moves as the gun turns).
+    const c = rig.position.clone()
+    const camP = camera.position.clone()
+    const q = new THREE.Quaternion().setFromUnitVectors(a, camP.clone().sub(c).normalize())
+    let pg = new THREE.Vector3(), mp = m0.clone()
+    let sm = new THREE.Vector3()
+    for (let n = 0; n < 6; n++) {
+      mp = m0.clone().sub(c).applyQuaternion(q).add(c)
+      sm = mp.clone().project(camera)
+      // land a little nearer the middle of the screen than the muzzle itself, so the crack is well framed
+      const aim = new THREE.Vector3(sm.x * 0.85, sm.y * 0.85, 0.5).unproject(camera).sub(camera.position).normalize()
+      pg = camera.position.clone().addScaledVector(aim, 9)
+      q.setFromUnitVectors(a, pg.clone().sub(mp).normalize())
+    }
+    const k = 0.85
+    shot = { t0: performance.now(), q, pg, sx: (sm.x * k * 0.5 + 0.5) * vw, sy: (-sm.y * k * 0.5 + 0.5) * vh, bang: false, hit: false, m0: mp.clone(), dir: pg.clone().sub(mp).normalize() }
+  }
+
+  /** Aim swing, recoil and trigger/slide travel for the current moment of the shot (applied after the pose). */
+  /** Seconds since the trigger was pulled (a test hook can pin it, so the sequence can be inspected frame by frame). */
+  const shotTime = (now: number) => { const d = (window as any).__shotT; return typeof d === 'number' ? d : (now - shot!.t0) / 1000 }
+  function shotPose(now: number) {
+    let slideBack = 0, trigBack = 0
+    if (shot) {
+      const st = shotTime(now)
+      const sw = st < SWING ? easeOut(st / SWING) : 1
+      const rt = st < HOLD ? 1 : 1 - easeInOut(Math.min(1, (st - HOLD) / (BACK - HOLD)))
+      qK.identity().slerp(shot.q, Math.min(sw, rt))
+      rig.quaternion.premultiply(qK)
+      const e = st - BANG
+      if (e >= 0) {
+        const kick = (1 - Math.exp(-e * 70)) * Math.exp(-e * 8)
+        rig.position.addScaledVector(shot.dir, -kick * 1.2 * rig.scale.x)
+        qKick.setFromAxisAngle(vA.crossVectors(shot.dir, UP).normalize(), 0.17 * kick)
+        rig.quaternion.premultiply(qKick)
+        slideBack = e < 0.04 ? e / 0.04 : Math.exp(-(e - 0.04) * 20)
+      }
+      trigBack = st < 0.14 ? easeOut(st / 0.14) : e < 0.1 ? 1 : 1 - Math.min(1, (e - 0.1) / 0.14)
+      if (st > BACK + 0.45) { shot = null; bullet.visible = false; (window as any).__shotT = undefined }
+    }
+    return { slideBack, trigBack }
+  }
+
+  function pageShake(px: number) {
+    if (reduced) return
+    const hero = document.querySelector('.hero') as HTMLElement | null
+    hero?.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${px}px,${-px * 0.6}px)` }, { transform: `translate(${-px * 0.8}px,${px * 0.5}px)` }, { transform: `translate(${px * 0.45}px,${px * 0.3}px)` }, { transform: 'translate(0,0)' }], { duration: 280, easing: 'ease-out' })
+  }
+
+  function spawnCrack(x: number, y: number) {
+    const host = glassEl.value
+    if (!host) return
+    while (host.children.length >= 3) host.firstElementChild?.remove()
+    const wrap = document.createElement('div')
+    wrap.className = 'crack-wrap'
+    wrap.innerHTML = crackSvg(x, y, window.innerWidth, window.innerHeight)
+    for (let n = 0; n < 20; n++) {
+      const sh = document.createElement('i')
+      sh.className = 'shard'
+      const size = 7 + Math.random() * 22, ang = Math.random() * Math.PI * 2, dist = 50 + Math.random() * 190
+      const tri = `${Math.random() * 30}% 0,100% ${Math.random() * 60}%,${30 + Math.random() * 40}% 100%`
+      sh.style.cssText = `left:${x + Math.cos(ang) * Math.random() * 50}px;top:${y + Math.sin(ang) * Math.random() * 50}px;width:${size}px;height:${size * (0.6 + Math.random() * 0.8)}px;--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist * 0.5}px;--fall:${140 + Math.random() * 340}px;--rot:${(Math.random() - 0.5) * 600}deg;animation-delay:${Math.random() * 0.06}s;clip-path:polygon(${tri})`
+      wrap.appendChild(sh)
+    }
+    host.appendChild(wrap)
+    // The glass stays broken for five seconds, then clears.
+    setTimeout(() => wrap.classList.add('out'), 5000)
+    setTimeout(() => wrap.remove(), 6300)
+    const fl = flashEl.value
+    if (fl && !reduced) {
+      fl.style.setProperty('--fx', `${x}px`); fl.style.setProperty('--fy', `${y}px`)
+      fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on')
+    }
+    pageShake(11)
+    shakeAmp = 0.8
+    playGlass()
+  }
+
+  /** Everything that happens in the world after the trigger breaks: flash, bullet, casing, smoke, impact. */
+  function updateFx(dt: number, now: number) {
+    const s = rig.scale.x
+    if (shot) {
+      const st = shotTime(now)
+      if (!shot.bang && st >= BANG) {
+        shot.bang = true
+        rig.updateMatrixWorld(true)
+        shot.m0.copy(pistol.root.localToWorld(fx.muzzle.clone()))
+        shot.dir.copy(shot.pg).sub(shot.m0).normalize()
+        playShot()
+        pageShake(5)
+        shakeAmp = Math.max(shakeAmp, 0.3)
+        // the flash and its light
+        flash.visible = true
+        // spent case flies out of the port, to the shooter's right and up
+        const port = pistol.root.localToWorld(fx.port.clone())
+        const cm = new THREE.Mesh(caseGeo, brassMat)
+        cm.scale.setScalar(s * 0.9)
+        cm.position.copy(port)
+        scene.add(cm)
+        const out = new THREE.Vector3(-0.35, 1.5, 1.9).transformDirection(pistol.root.matrixWorld)
+        casings.push({ m: cm, v: out.multiplyScalar(42 * s), w: new THREE.Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 20 + Math.random() * 20), born: now })
+        // smoke from the muzzle and a thin wisp from the port
+        for (let n = 0; n < 9; n++) {
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 }))
+          const fromPort = n >= 7
+          sp.position.copy(fromPort ? port : shot.m0)
+          const v = shot.dir.clone().multiplyScalar(fromPort ? 1 : 5 + Math.random() * 9).multiplyScalar(s)
+          v.add(new THREE.Vector3((Math.random() - 0.5) * 3, 1.2 + Math.random() * 2, (Math.random() - 0.5) * 3).multiplyScalar(s))
+          scene.add(sp)
+          puffs.push({ s: sp, v, born: now, life: 1.3 + Math.random() * 1.1, s0: (fromPort ? 0.8 : 1.4) * s, s1: (fromPort ? 2.4 : 5 + Math.random() * 3) * s, a: fromPort ? 0.3 : 0.55, spin: (Math.random() - 0.5) * 2 })
+        }
+        bullet.visible = true
+      }
+      if (shot.bang && !shot.hit) {
+        const tau = Math.min(1, (st - BANG) / FLIGHT)
+        const e = Math.pow(tau, 2.1)
+        bullet.position.lerpVectors(shot.m0, shot.pg, e)
+        bullet.quaternion.setFromUnitVectors(UP, shot.dir)
+        bullet.rotateY(st * 60)
+        bullet.scale.setScalar(s * 1.05)
+        trail.scale.set(1, 0.6 + tau * 0.8, 1)
+        if (tau >= 1) { shot.hit = true; bullet.visible = false; spawnCrack(shot.sx, shot.sy) }
+      }
+      // muzzle flash: a short, hard burst
+      const fe = st - BANG
+      if (fe >= 0 && fe < 0.13) {
+        const k = 1 - fe / 0.13
+        flash.scale.setScalar(10 * (0.5 + k * 0.6))
+        flash.material.opacity = Math.min(1, k * 1.4)
+        flash.material.rotation = Math.random() * Math.PI
+        muzzleLight.intensity = 260 * k * k
+      } else { flash.visible = false; muzzleLight.intensity = 0 }
+    }
+    // smoke
+    for (let n = puffs.length - 1; n >= 0; n--) {
+      const p = puffs[n]
+      const age = (now - p.born) / 1000
+      if (age >= p.life) { scene.remove(p.s); (p.s.material as THREE_NS.Material).dispose(); puffs.splice(n, 1); continue }
+      const k = age / p.life
+      p.s.position.addScaledVector(p.v, dt)
+      p.v.multiplyScalar(Math.exp(-dt * 1.6))
+      p.s.scale.setScalar(p.s0 + (p.s1 - p.s0) * Math.sqrt(k))
+      ;(p.s.material as THREE_NS.SpriteMaterial).opacity = p.a * Math.min(1, age * 14) * (1 - k) * (1 - k)
+      ;(p.s.material as THREE_NS.SpriteMaterial).rotation += p.spin * dt
+    }
+    // spent casings
+    for (let n = casings.length - 1; n >= 0; n--) {
+      const c = casings[n]
+      const age = (now - c.born) / 1000
+      if (age > 1.8) { scene.remove(c.m); casings.splice(n, 1); continue }
+      c.v.y -= 140 * s * dt
+      c.m.position.addScaledVector(c.v, dt)
+      c.m.rotation.x += c.w.x * dt; c.m.rotation.y += c.w.y * dt; c.m.rotation.z += c.w.z * dt
+    }
+    // camera shake
+    shakeAmp *= Math.exp(-dt * 9)
+    camera.position.x = shakeAmp > 0.01 ? (Math.random() - 0.5) * shakeAmp : 0
+    camera.position.y = shakeAmp > 0.01 ? (Math.random() - 0.5) * shakeAmp : 0
+  }
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const tmp = new THREE.Vector3()
@@ -213,21 +531,39 @@ async function init() {
 
     const time = (performance.now() - t0) / 1000
     const pose = { ...smooth }
+    // The hero pistol can be played with only while the page is still at the top.
+    canPlay = i === 0 && sY < vh * 0.12
+    idleCalm = lerp(idleCalm, drag || shot || performance.now() - lastTouch < 1800 ? 0 : 1, 1 - Math.exp(-dt * 4))
     if (!reduced && pose.idle > 0) {
-      pose.ry += Math.sin(time * 0.6) * 10 * pose.idle
-      pose.rx += Math.sin(time * 0.9) * 2.5 * pose.idle
-      pose.y += Math.sin(time * 1.1) * 6 * pose.idle
+      pose.ry += Math.sin(time * 0.6) * 10 * pose.idle * idleCalm
+      pose.rx += Math.sin(time * 0.9) * 2.5 * pose.idle * idleCalm
+      pose.y += Math.sin(time * 1.1) * 6 * pose.idle * idleCalm
     }
+    // The user's own turn (drag) and a gentle lean towards the cursor. Both ease back to rest.
+    const quiet = !drag && performance.now() - lastTouch > 1800
+    if (!canPlay || quiet) { const kk = 1 - Math.exp(-dt * (canPlay ? 0.9 : 7)); userRot.x -= userRot.x * kk; userRot.y -= userRot.y * kk }
+    const leanOn = canPlay && ptr.type === 'mouse' && !drag && !shot && ptr.x >= 0
+    const kt = 1 - Math.exp(-dt * 5)
+    tilt.y = lerp(tilt.y, leanOn ? (ptr.x / vw - 0.5) * 2 * 9 : 0, kt)
+    tilt.x = lerp(tilt.x, leanOn ? (ptr.y / vh - 0.5) * 2 * 4.5 : 0, kt)
+    pose.ry += userRot.y + tilt.y
+    pose.rx += userRot.x + tilt.x
     pose.y += pose.oy
     applyPose(rig, pose)
     // Exploded assemblies are taller than the assembled gun: re-centre them on the pivot.
     inner.position.set(PISTOL_OFFSET.x, PISTOL_OFFSET.y + pose.explode * 0.85, 0)
+    const sp = shotPose(now)
 
     // Exploded view.
     for (const [key, part] of Object.entries(pistol.parts)) {
       const off = pistol.explode[key as keyof typeof pistol.explode]
       part.position.copy(off).multiplyScalar(pose.explode)
     }
+    // slide (and the optic bolted to it) cycle back; the trigger blade travels with the finger
+    pistol.parts.slide.position.x -= sp.slideBack * 1.75
+    pistol.parts.optic.position.x -= sp.slideBack * 1.75
+    pistol.parts.barrel.position.x -= sp.slideBack * 0.3
+    fx.trigger.position.x = -sp.trigBack * 0.5
     // Callouts: a pin on each part, a leader line, and the cards stacked in one tidy column to the right of the gun.
     rig.updateMatrixWorld(true)
     const o = Math.max(0, (pose.explode - 0.6) / 0.4)
@@ -285,6 +621,28 @@ async function init() {
     shadow.scale.set(sw, sw * 0.35, 1)
     ;(shadow.material as THREE_NS.MeshBasicMaterial).opacity = Math.max(0, pose.idle) * (1 - pose.explode)
 
+    // effects, hover feedback and the on-screen hints
+    updateFx(dt, now)
+    if (ptr.dirty) {
+      ptr.dirty = false
+      if (canPlay && !drag && !shot && ptr.type === 'mouse') {
+        const hit = pick(ptr.x, ptr.y)
+        hover = hit.trigger ? 'trigger' : hit.gun ? 'gun' : 'none'
+        setCursor(hover === 'trigger' ? 'gun-aim' : hover === 'gun' ? 'gun-grab' : '')
+      } else if (!canPlay) { hover = 'none'; setCursor('') }
+    }
+    if (hintEl.value) {
+      const ts = trigScreen()
+      hintEl.value.style.transform = `translate(${ts.x}px, ${ts.y}px)`
+      hintEl.value.style.opacity = canPlay && !fired && !shot && pose.explode < 0.05 ? '1' : '0'
+    }
+    if (coachEl.value) {
+      tmp.set(shadow.position.x, shadow.position.y, 0).project(camera)
+      coachEl.value.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * vw}px, ${Math.min(vh - 70, (-tmp.y * 0.5 + 0.5) * vh + 18)}px)`
+      coachEl.value.style.opacity = canPlay && !shot ? '1' : '0'
+      coachEl.value.style.pointerEvents = canPlay ? 'auto' : 'none'
+    }
+
     renderer.render(scene, camera)
   }
   frame()
@@ -293,6 +651,12 @@ async function init() {
   dispose = () => {
     cancelAnimationFrame(raf)
     window.removeEventListener('resize', resize)
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerdown', onDown)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+    setCursor('')
+    document.body.style.userSelect = ''
     renderer.dispose()
     scene.traverse((o: any) => { o.geometry?.dispose?.(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m: any) => m?.dispose?.()) })
   }
@@ -307,11 +671,19 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootEl" class="gun3d" :class="{ on: visible }" aria-hidden="true">
     <canvas ref="canvas" />
+    <span ref="hintEl" class="hint"><i /><i /><b>{{ touchy ? 'Tap the trigger' : 'Pull the trigger' }}</b></span>
+    <div ref="coachEl" class="coach"><span>Drag to turn it. Click the trigger to fire.</span><button type="button" class="sfx" :aria-pressed="sound" :title="sound ? 'Sound on' : 'Sound off'" @click="toggleSound">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path v-if="sound" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path v-else d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+    </button></div>
     <svg class="leaders" aria-hidden="true"><polyline v-for="(l, i) in labels" :key="l.key" :ref="(e) => { if (e) lineEls[i] = e as SVGPolylineElement }" fill="none" /></svg>
     <span v-for="(l, i) in labels" :key="'p' + l.key" :ref="(e) => { if (e) pinEls[i] = e as HTMLElement }" class="pin" />
     <div v-for="(l, i) in labels" :key="l.key" :ref="(e) => { if (e) labelEls[i] = e as HTMLElement }" class="card">
       <strong>{{ l.t }}</strong><small>{{ l.d }}</small>
     </div>
+    <Teleport to="body">
+      <div ref="flashEl" class="shot-flash" aria-hidden="true" />
+      <div ref="glassEl" class="glass" aria-hidden="true" />
+    </Teleport>
   </div>
 </template>
 
@@ -325,4 +697,38 @@ canvas { width: 100%; height: 100%; display: block; }
 .card strong { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.1; }
 .card small { color: var(--steel-300); font-size: .78rem; }
 @media (max-width: 700px) { .card { padding: .3rem .55rem; } .card small { display: none; } .card strong { font-size: .88rem; } }
+.hint { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .35s; will-change: transform; }
+.hint i { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--dot); animation: ping 1.8s var(--ease) infinite; }
+.hint i + i { animation-delay: .9s; }
+.hint b { position: absolute; left: 24px; top: -11px; white-space: nowrap; font-family: var(--font-display); font-weight: 700; font-size: .95rem; letter-spacing: .03em; padding: .15rem .55rem; background: var(--glass); border-left: 2px solid var(--dot); }
+@keyframes ping { 0% { transform: scale(.35); opacity: .95; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+.coach { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .6rem; margin-left: -150px; width: 300px; justify-content: center; opacity: 0; transition: opacity .3s; font-size: .8rem; color: var(--steel-300); will-change: transform; }
+.sfx { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--steel-600); background: var(--glass); color: var(--bone-dim); padding: 0; }
+.sfx:hover { color: var(--fde); border-color: var(--fde); }
+@media (max-width: 700px) { .coach { display: none; } .hint b { left: -60px; top: 22px; } }
+</style>
+
+<style>
+/* the broken-glass layer lives on <body>, above the header */
+html.gun-grab, html.gun-grab * { cursor: grab !important; }
+html.gun-grabbing, html.gun-grabbing * { cursor: grabbing !important; }
+html.gun-aim, html.gun-aim * { cursor: crosshair !important; }
+.glass { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; }
+.crack-wrap { position: absolute; inset: 0; transition: opacity 1.2s ease; }
+.crack-wrap.out { opacity: 0; }
+.crack-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.crack .d { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: butt; animation: crack-draw .22s cubic-bezier(.2, .7, .2, 1) both; }
+.crack .light .m { stroke-width: 1.5; }
+.crack .light .f { stroke-width: .9; opacity: .85; }
+.crack .shadow .m { stroke-width: 3; }
+.crack .shadow .f { stroke-width: 2; }
+.crack .facets, .crack .crater, .crack .whiten { animation: crack-fade .3s ease-out both; }
+@keyframes crack-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes crack-fade { from { opacity: 0; } to { opacity: 1; } }
+.shard { position: absolute; background: linear-gradient(135deg, rgba(255, 255, 255, .9), rgba(185, 215, 235, .35)); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); animation: shard 1.25s cubic-bezier(.3, .1, .6, 1) both; }
+@keyframes shard { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + var(--fall))) rotate(var(--rot)); opacity: 0; } }
+.shot-flash { position: fixed; inset: 0; z-index: 79; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), rgba(255, 255, 255, .95), rgba(255, 255, 255, .3) 30%, transparent 62%); }
+.shot-flash.on { animation: shot-flash .24s ease-out; }
+@keyframes shot-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .shard { display: none; } }
 </style>

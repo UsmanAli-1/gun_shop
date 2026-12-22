@@ -186,9 +186,99 @@ function normalFromHeight(h: Float32Array, n: number, strength: number) {
   return t
 }
 
-/** Staggered square-pyramid stippling, the dot pattern on modern polymer grips. */
+// Small seeded generator so every load builds the identical surface.
+function rngFrom(seed: number) { let st = seed >>> 0; return () => ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296) }
+
+/** Tileable smooth value noise in 0..1 with roughly `cell`-pixel features. */
+function noiseField(n: number, cell: number, rand: () => number) {
+  const g = Math.max(2, Math.round(n / cell))
+  const grid = new Float32Array(g * g)
+  for (let i = 0; i < grid.length; i++) grid[i] = rand()
+  const out = new Float32Array(n * n)
+  const sm = (t: number) => t * t * (3 - 2 * t)
+  for (let y = 0; y < n; y++) {
+    const fy = (y / n) * g, y0 = Math.floor(fy), ty = sm(fy - y0), y1 = (y0 + 1) % g
+    for (let x = 0; x < n; x++) {
+      const fx = (x / n) * g, x0 = Math.floor(fx), tx = sm(fx - x0), x1 = (x0 + 1) % g
+      const a = grid[y0 * g + x0] + (grid[y0 * g + x1] - grid[y0 * g + x0]) * tx
+      const b = grid[y1 * g + x0] + (grid[y1 * g + x1] - grid[y1 * g + x0]) * tx
+      out[y * n + x] = a + (b - a) * ty
+    }
+  }
+  return out
+}
+
+/** Tileable cellular ("pebble") height field: a dome per cell, like the molded texture on a polymer frame. */
+function pebbleField(n: number, cells: number, rand: () => number) {
+  const jx = new Float32Array(cells * cells), jy = new Float32Array(cells * cells)
+  for (let i = 0; i < jx.length; i++) { jx[i] = 0.15 + rand() * 0.7; jy[i] = 0.15 + rand() * 0.7 }
+  const size = n / cells
+  const out = new Float32Array(n * n)
+  for (let y = 0; y < n; y++) {
+    const cy = Math.floor(y / size)
+    for (let x = 0; x < n; x++) {
+      const cx = Math.floor(x / size)
+      let d1 = 1e9, d2 = 1e9
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const gx = cx + dx, gy = cy + dy
+        const idx = ((gy + cells) % cells) * cells + ((gx + cells) % cells)
+        const d = Math.hypot(x - (gx + jx[idx]) * size, y - (gy + jy[idx]) * size)
+        if (d < d1) { d2 = d1; d1 = d } else if (d < d2) d2 = d
+      }
+      // dome in the middle of each cell, a thin crease where two cells meet
+      const dome = Math.max(0, 1 - d1 / (size * 0.62))
+      const crease = Math.min(1, (d2 - d1) / (size * 0.18))
+      out[y * n + x] = dome * dome * (3 - 2 * dome) * (0.55 + 0.45 * crease)
+    }
+  }
+  return out
+}
+
+/** Thin random scratches (0..1), mostly along the slide, drawn as anti-aliased lines. */
+function scratchField(n: number, count: number, rand: () => number, spread = 0.35) {
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, n, n)
+  ctx.lineCap = 'round'
+  for (let i = 0; i < count; i++) {
+    const x = rand() * n, y = rand() * n
+    const len = 14 + Math.pow(rand(), 2.2) * n * 0.22
+    const ang = (rand() - 0.5) * spread + (rand() < 0.12 ? Math.PI / 2 : 0)
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 + rand() * 0.7})`
+    ctx.lineWidth = 0.5 + rand() * 1.1
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); ctx.stroke()
+  }
+  const px = ctx.getImageData(0, 0, n, n).data
+  const out = new Float32Array(n * n)
+  for (let i = 0; i < out.length; i++) out[i] = px[i * 4] / 255
+  return out
+}
+
+function grayTexture(n: number, f: (i: number) => number, srgb = false) {
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  const ctx = c.getContext('2d')!
+  const img = ctx.createImageData(n, n)
+  for (let i = 0; i < n * n; i++) {
+    const v = Math.max(0, Math.min(255, f(i)))
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v
+    img.data[i * 4 + 3] = 255
+  }
+  ctx.putImageData(img, 0, 0)
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.anisotropy = 8
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+/** Pyramid stippling for the grip panels, on top of a molded-pebble base so the dots read as moulded plastic. */
 function stippleNormal() {
-  const n = 128, cell = 32
+  const n = 256, cell = 64
+  const rand = rngFrom(11)
+  const peb = pebbleField(n, 20, rand)
+  const fine = noiseField(n, 3, rand)
   const h = new Float32Array(n * n)
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
@@ -198,31 +288,58 @@ function stippleNormal() {
       const cy = row * cell + cell / 2
       let dx = Math.abs(x - cx); dx = Math.min(dx, n - dx)
       const dy = Math.abs(y - cy)
-      h[y * n + x] = Math.max(0, 1 - Math.max(dx, dy) / 11)
+      h[y * n + x] = Math.max(0, 1 - Math.max(dx, dy) / 22) + peb[y * n + x] * 0.16 + fine[y * n + x] * 0.05
     }
   }
-  return normalFromHeight(h, n, 2.8)
+  return normalFromHeight(h, n, 2.6)
 }
 
-/** Fine random grain, used as a micro-normal on polymer and as a roughness map on the slide. */
+/** Fine grain used as the micro-normal on small polymer parts and the roughness map on anodised parts. */
 function grainTextures() {
   const n = 256
+  const rand = rngFrom(3)
+  const mid = noiseField(n, 6, rand)
   const h = new Float32Array(n * n)
-  for (let i = 0; i < h.length; i++) h[i] = Math.random()
+  for (let i = 0; i < h.length; i++) h[i] = rand() * 0.75 + mid[i] * 0.25
   const normal = normalFromHeight(h, n, 0.9)
-  const c = document.createElement('canvas')
-  c.width = c.height = n
-  const ctx = c.getContext('2d')!
-  const img = ctx.createImageData(n, n)
-  for (let i = 0; i < h.length; i++) {
-    const v = 175 + h[i] * 80
-    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v
-    img.data[i * 4 + 3] = 255
-  }
-  ctx.putImageData(img, 0, 0)
-  const rough = new THREE.CanvasTexture(c)
-  rough.wrapS = rough.wrapT = THREE.RepeatWrapping
+  const rough = grayTexture(n, (i) => 175 + h[i] * 80)
   return { normal, rough }
+}
+
+/** Molded polymer: a field of small domes with a fine grit between them. */
+function polymerNormal() {
+  const n = 512
+  const rand = rngFrom(21)
+  const peb = pebbleField(n, 15, rand)
+  const fine = noiseField(n, 2, rand)
+  const mid = noiseField(n, 9, rand)
+  const h = new Float32Array(n * n)
+  for (let i = 0; i < h.length; i++) h[i] = peb[i] * 0.62 + fine[i] * 0.2 + mid[i] * 0.18
+  return normalFromHeight(h, n, 2.4)
+}
+
+/**
+ * The satin nitride finish of a used pistol: micro grit, cloudy unevenness in the gloss, fine holster scratches that are
+ * shinier than the surrounding coating, and faint oily smudges. One 1024 px tile covers about 8 cm of slide.
+ */
+function wearTextures() {
+  const n = 1024
+  const rand = rngFrom(7)
+  const fine = noiseField(n, 1.5, rand)
+  const mid = noiseField(n, 12, rand)
+  const big = noiseField(n, 110, rand)
+  const smudge = noiseField(n, 46, rand)
+  const sc = scratchField(n, 340, rand)
+  const h = new Float32Array(n * n)
+  for (let i = 0; i < h.length; i++) h[i] = fine[i] * 0.6 + mid[i] * 0.1 + big[i] * 0.06 - sc[i] * 0.5
+  const normal = normalFromHeight(h, n, 0.8)
+  const rough = grayTexture(n, (i) => {
+    const sm = Math.max(0, Math.min(1, (smudge[i] - 0.6) / 0.25))
+    return 205 + (big[i] - 0.5) * 36 + (fine[i] - 0.5) * 28 + (mid[i] - 0.5) * 14 - sm * 12 - sc[i] * 120
+  })
+  const color = grayTexture(n, (i) => 228 + (big[i] - 0.5) * 14 + (mid[i] - 0.5) * 8 + (fine[i] - 0.5) * 10 + sc[i] * 52, true)
+  for (const t of [normal, rough, color]) t.repeat.set(0.35, 0.35)
+  return { normal, rough, color }
 }
 
 function textDecal(w: number, h: number, draw: (ctx: CanvasRenderingContext2D, W: number, H: number) => void, color = '#b4b9bf', metal = 0.7) {
@@ -260,6 +377,9 @@ export type PistolFinish = 'black' | 'fde' | 'odg' | 'stainless' | 'tungsten'
 
 function pistolMaterials(finish: PistolFinish) {
   const grain = grainTextures()
+  const wear = wearTextures()
+  const poly = polymerNormal()
+  poly.repeat.set(1, 1)
   const stipple = stippleNormal()
   stipple.repeat.set(1 / 0.7, 1 / 0.7)
   stipple.rotation = THREE.MathUtils.degToRad(-17)
@@ -270,12 +390,13 @@ function pistolMaterials(finish: PistolFinish) {
   const slideColor = { black: '#33363a', fde: '#33363a', odg: '#33363a', stainless: '#b9bec4', tungsten: '#5b6168' }[finish]
   return {
     slide: new THREE.MeshPhysicalMaterial({
-      color: slideColor, metalness: 0.88, roughness: finish === 'stainless' ? 0.28 : 0.46, roughnessMap: grain.rough, normalMap: grain.normal, normalScale: new THREE.Vector2(0.12, 0.12),
-      clearcoat: finish === 'stainless' ? 0 : 0.12, clearcoatRoughness: 0.5,
+      color: new THREE.Color(slideColor).multiplyScalar(1.12), map: wear.color, metalness: 0.88, roughness: finish === 'stainless' ? 0.3 : 0.5,
+      roughnessMap: wear.rough, normalMap: wear.normal, normalScale: new THREE.Vector2(0.22, 0.22),
+      clearcoat: finish === 'stainless' ? 0 : 0.1, clearcoatRoughness: 0.55,
     }),
-    frame: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.82, normalMap: grain.normal, normalScale: new THREE.Vector2(0.28, 0.28) }),
+    frame: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.74, normalMap: poly, normalScale: new THREE.Vector2(0.55, 0.55), sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#2a2d31') }),
     grip: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.78, normalMap: stipple, normalScale: new THREE.Vector2(1.25, 1.25) }),
-    polymer: new THREE.MeshPhysicalMaterial({ color: '#141517', metalness: 0, roughness: 0.5, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2) }),
+    polymer: new THREE.MeshPhysicalMaterial({ color: '#141517', metalness: 0, roughness: 0.5, normalMap: poly, normalScale: new THREE.Vector2(0.4, 0.4) }),
     trigger: new THREE.MeshPhysicalMaterial({ color: '#141516', metalness: 0, roughness: 0.55 }),
     steel: new THREE.MeshStandardMaterial({ color: '#9ca2a8', metalness: 1, roughness: 0.3 }),
     darkSteel: new THREE.MeshStandardMaterial({ color: '#4b5056', metalness: 1, roughness: 0.38 }),
@@ -458,6 +579,8 @@ export interface PistolParts {
   parts: Record<'slide' | 'frame' | 'barrel' | 'spring' | 'magazine' | 'optic', THREE.Group>
   explode: Record<string, THREE.Vector3>
   anchors: Record<string, THREE.Vector3>
+  /** Handles for the hero's firing effect (all in pistol-root coordinates). */
+  fx: { trigger: THREE.Mesh; muzzle: THREE.Vector3; port: THREE.Vector3 }
 }
 
 export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: boolean } = {}): PistolParts {
@@ -582,6 +705,7 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
 
   // trigger and trigger safety
   const trigger = new THREE.Mesh(ext(shapeFrom(TRIGGER), 0.95, 0.1, 3), m.trigger)
+  trigger.name = 'trigger'
   parts.frame.add(trigger)
   const safety = new THREE.Mesh(ext(shapeFrom([[-1.3, -1.15], [-1.36, -1.7], [-1.25, -2.05], [-1.12, -1.7], [-1.12, -1.2]]), 0.3, 0.03, 2), m.polymer)
   safety.position.z = 0.0
@@ -713,5 +837,6 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
     magazine: new THREE.Vector3(-7.6, -8.8, 1.2),
     frame: new THREE.Vector3(-5.0, -5.0, 1.6),
   }
-  return { root, parts, explode, anchors }
+  const fx = { trigger, muzzle: new THREE.Vector3(x1 + 0.15, BORE_Y, 0), port: new THREE.Vector3((PORT[0] + PORT[1]) / 2, SL.yP + 0.5, zr) }
+  return { root, parts, explode, anchors, fx }
 }

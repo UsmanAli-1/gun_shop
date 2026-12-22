@@ -30,7 +30,7 @@ export function createStudio(canvas: HTMLCanvasElement, opts: { alpha?: boolean;
   key.position.set(-14, 22, 26)
   const rim = new THREE.DirectionalLight('#c9dcff', 5.5)
   rim.position.set(20, 10, -24)
-  const warm = new THREE.DirectionalLight('#ffb36b', 1.2)
+  const warm = new THREE.DirectionalLight('#ffd9b0', 0.5)
   warm.position.set(18, -12, 10)
   const fill = new THREE.HemisphereLight('#c9d2db', '#1a1612', 0.35)
   const top = new THREE.SpotLight('#ffffff', 900, 120, 0.5, 0.6)
