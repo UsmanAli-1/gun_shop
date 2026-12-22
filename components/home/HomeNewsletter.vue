@@ -44,6 +44,6 @@ input { flex: 1; min-height: 60px; background: none; border: 0; font-size: 1.2re
 input:focus { outline: none; }
 .msg { margin-top: .8rem; font-size: .92rem; }
 .msg.done { color: var(--ok); }
-.msg.error { color: #E98A7C; }
+.msg.error { color: var(--err); }
 @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .row { flex-direction: column; gap: .8rem; border: 0; } .row input { border-bottom: 2px solid var(--steel-600); } }
 </style>

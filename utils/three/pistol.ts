@@ -13,7 +13,7 @@ type V2 = [number, number]
 
 /** Overall length (muzzle to heel) and the offset that centres the whole gun on its pivot. */
 export const PISTOL_LEN = 18.9
-export const PISTOL_OFFSET = new THREE.Vector3(1.25, 1.66, 0)
+export const PISTOL_OFFSET = new THREE.Vector3(1.25, 1.85, 0)
 
 // ── Glock 19 proportions ──
 // The traced photo is a full-size (17) frame. A 19 has a 17.4 cm slide (vs 18.6), a 10.2 cm barrel and a grip about 1.2 cm shorter
@@ -30,7 +30,9 @@ const FRAME_OUTLINE: V2[] = ([
   [9.22, 0.95], [9.24, 0.36], [9.18, -0.04], [9.1, -0.15], [9.0, -0.26], [8.72, -0.39], [8.24, -0.48], [7.16, -0.57], [3.26, -0.63], [2.88, -0.67],
   [2.5, -0.83], [2.39, -0.93], [2.31, -1.06], [2.24, -1.23], [2.21, -1.42], [2.2, -2.02], [2.24, -2.4], [2.33, -2.92], [2.43, -3.32], [2.39, -3.41],
   [2.26, -3.5], [1.64, -3.55], [-1.33, -3.62], [-1.78, -3.55], [-2.39, -3.28], [-2.54, -3.25], [-2.91, -3.26], [-3.08, -3.34], [-3.26, -3.52],
-  [-3.42, -3.85], [-3.8, -5.0], [-4.3, -6.3], [-4.82, -7.6], [-5.3, -8.8], [-5.62, -9.35], [-5.95, -9.6], [-6.08, -9.58], [-10.01, -9.57],
+  [-3.36, -3.67], [-3.5, -4.11], [-3.74, -4.67], [-3.77, -4.87], [-3.71, -5.17], [-3.78, -5.24], [-4.08, -5.41], [-4.2, -5.54], [-4.23, -5.81],
+  [-4.5, -6.54], [-4.5, -6.67], [-4.45, -6.9], [-4.51, -6.97], [-4.75, -7.09], [-4.86, -7.21], [-4.9, -7.48], [-5.07, -7.93], [-5.29, -8.27],
+  [-5.37, -8.47], [-5.4, -8.7], [-5.34, -9.04], [-5.36, -9.17], [-5.49, -9.38], [-5.66, -9.51], [-5.84, -9.56], [-6.08, -9.58], [-10.01, -9.57],
   [-10.18, -9.54], [-10.33, -9.47], [-10.51, -9.32], [-10.62, -9.15], [-10.68, -9.0], [-10.71, -8.79], [-10.64, -8.09], [-10.59, -7.83],
   [-10.38, -7.24], [-9.94, -6.34], [-9.11, -5.11], [-8.65, -4.3], [-8.5, -3.93], [-8.44, -3.62], [-8.22, -3.0], [-8.01, -2.17], [-7.97, -2.11],
   [-7.8, -2.0], [-7.71, -1.82], [-7.66, -1.17], [-7.71, -0.75], [-7.81, -0.48], [-8.01, -0.18], [-8.33, 0.12], [-8.78, 0.37], [-9.33, 0.59],
@@ -48,15 +50,18 @@ const TRIGGER: V2[] = [
 /** Rear half of the frame that gets the wide, rounded grip "pillow". */
 const GRIP_PILLOW: V2[] = ([
   [-1.6, 0.62], [-1.6, -0.55], [-2.15, -1.1], [-2.5, -1.7], [-2.5, -2.5], [-2.3, -2.95], [-1.85, -3.2], [-1.78, -3.55], [-2.39, -3.28], [-2.54, -3.25],
-  [-2.91, -3.26], [-3.08, -3.34], [-3.26, -3.52], [-3.42, -3.85], [-3.8, -5.0], [-4.3, -6.3], [-4.82, -7.6], [-5.3, -8.8], [-5.62, -9.35], [-5.95, -9.6], [-6.08, -9.58], [-10.01, -9.57], [-10.18, -9.54], [-10.33, -9.47], [-10.51, -9.32], [-10.62, -9.15], [-10.68, -9.0],
+  [-2.91, -3.26], [-3.08, -3.34], [-3.26, -3.52], [-3.36, -3.67], [-3.5, -4.11], [-3.74, -4.67], [-3.77, -4.87], [-3.71, -5.17], [-3.78, -5.24], [-4.08, -5.41], [-4.2, -5.54], [-4.23, -5.81],
+  [-4.5, -6.54], [-4.5, -6.67], [-4.45, -6.9], [-4.51, -6.97], [-4.75, -7.09], [-4.86, -7.21], [-4.9, -7.48], [-5.07, -7.93], [-5.29, -8.27],
+  [-5.37, -8.47], [-5.4, -8.7], [-5.34, -9.04], [-5.36, -9.17], [-5.49, -9.38], [-5.66, -9.51], [-5.84, -9.56], [-6.08, -9.58], [-10.01, -9.57], [-10.18, -9.54], [-10.33, -9.47], [-10.51, -9.32], [-10.62, -9.15], [-10.68, -9.0],
   [-10.71, -8.79], [-10.64, -8.09], [-10.59, -7.83], [-10.38, -7.24], [-9.94, -6.34], [-9.11, -5.11], [-8.65, -4.3], [-8.5, -3.93], [-8.44, -3.62],
   [-8.22, -3.0], [-8.01, -2.17], [-7.97, -2.11], [-7.8, -2.0], [-7.71, -1.82], [-7.66, -1.17], [-7.71, -0.75], [-7.81, -0.48], [-8.01, -0.18],
   [-8.33, 0.12], [-8.78, 0.37], [-9.33, 0.59], [-9.38, 0.62],
 ] as V2[]).map(toCompact)
-const GRIP_PANEL: V2[] = ([
-  [-3.95, -3.3], [-3.92, -3.85], [-4.3, -5.0], [-4.8, -6.3], [-5.32, -7.6], [-5.8, -8.95], [-10.26, -8.95], [-10.2, -8.1], [-9.95, -7.24], [-9.5, -6.34],
-  [-8.65, -5.1], [-8.2, -4.3], [-8.0, -3.6], [-7.55, -2.4], [-6.9, -2.05], [-5.6, -2.3], [-4.6, -2.8],
+/** Back-strap outline (top to bottom), used to lay a textured strip that hugs it. */
+const BACKSTRAP: V2[] = ([
+  [-8.44, -3.62], [-8.65, -4.3], [-9.11, -5.11], [-9.94, -6.34], [-10.38, -7.24], [-10.59, -7.83], [-10.64, -8.09], [-10.71, -8.79], [-10.66, -9.1],
 ] as V2[]).map(toCompact)
+const GRIP_PANEL: V2[] = ([[-4.35, -3.3], [-7.75, -3.05], [-10.15, -8.75], [-6.0, -8.75]] as V2[]).map(toCompact)
 
 // ── geometry helpers ───────────────────────────────────────────
 function shapeFrom(pts: V2[], holes: V2[][] = []) {
@@ -80,6 +85,33 @@ function rounded(pts: V2[], r: number, seg = 5): V2[] {
     }
   }
   return out
+}
+
+/** A ribbon that follows a 2D polyline and spans z ± halfWidth, set just off the surface; UVs are in cm so a stipple texture tiles evenly. */
+function ribbon(line: V2[], halfWidth: number, offset: number) {
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [], idx: number[] = []
+  let run = 0
+  line.forEach((p, i) => {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)]
+    let tx = b[0] - a[0], ty = b[1] - a[1]
+    const len = Math.hypot(tx, ty) || 1
+    tx /= len; ty /= len
+    let nx = ty, ny = -tx
+    if (nx > 0) { nx = -nx; ny = -ny } // outward = towards the rear
+    if (i > 0) run += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1])
+    for (const z of [-halfWidth, halfWidth]) {
+      pos.push(p[0] + nx * offset, p[1] + ny * offset, z)
+      nrm.push(nx, ny, 0)
+      uv.push(z, run)
+    }
+    if (i > 0) { const k = i * 2; idx.push(k - 2, k - 1, k + 1, k - 2, k + 1, k) }
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  return g
 }
 
 /** Bevelled extrusion, centred on z = 0, silhouette exactly the given outline, creased normals. */
@@ -169,7 +201,7 @@ function stippleNormal() {
       h[y * n + x] = Math.max(0, 1 - Math.max(dx, dy) / 11)
     }
   }
-  return normalFromHeight(h, n, 3.4)
+  return normalFromHeight(h, n, 2.8)
 }
 
 /** Fine random grain, used as a micro-normal on polymer and as a roughness map on the slide. */
@@ -242,12 +274,14 @@ function pistolMaterials(finish: PistolFinish) {
       clearcoat: finish === 'stainless' ? 0 : 0.12, clearcoatRoughness: 0.5,
     }),
     frame: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.82, normalMap: grain.normal, normalScale: new THREE.Vector2(0.28, 0.28) }),
-    grip: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.78, normalMap: stipple, normalScale: new THREE.Vector2(1.5, 1.5) }),
+    grip: new THREE.MeshPhysicalMaterial({ color: frameColor, metalness: 0, roughness: 0.78, normalMap: stipple, normalScale: new THREE.Vector2(1.25, 1.25) }),
     polymer: new THREE.MeshPhysicalMaterial({ color: '#141517', metalness: 0, roughness: 0.5, normalMap: grain.normal, normalScale: new THREE.Vector2(0.2, 0.2) }),
     trigger: new THREE.MeshPhysicalMaterial({ color: '#141516', metalness: 0, roughness: 0.55 }),
     steel: new THREE.MeshStandardMaterial({ color: '#9ca2a8', metalness: 1, roughness: 0.3 }),
     darkSteel: new THREE.MeshStandardMaterial({ color: '#4b5056', metalness: 1, roughness: 0.38 }),
-    barrel: new THREE.MeshStandardMaterial({ color: '#5f656b', metalness: 1, roughness: 0.3 }),
+    barrel: new THREE.MeshStandardMaterial({ color: '#2a2d31', metalness: 0.9, roughness: 0.4 }),
+    hood: new THREE.MeshStandardMaterial({ color: '#25282c', metalness: 0.85, roughness: 0.5 }),
+    extractor: new THREE.MeshStandardMaterial({ color: '#34383d', metalness: 0.9, roughness: 0.45 }),
     spring: new THREE.MeshStandardMaterial({ color: '#b8bdc2', metalness: 1, roughness: 0.22 }),
     cavity: new THREE.MeshStandardMaterial({ color: '#08090a', metalness: 0.2, roughness: 0.8 }),
     groove: new THREE.MeshStandardMaterial({ color: '#0a0b0c', metalness: 0.3, roughness: 0.7 }),
@@ -264,17 +298,20 @@ function pistolMaterials(finish: PistolFinish) {
 type PM = ReturnType<typeof pistolMaterials>
 
 // ── slide (lofted solid with real serration grooves and an ejection port) ──
-const SL = { x0: -9.3, x1: 8.1, yb: 1.0, yt: 3.15, zr: 1.27, rc: 0.3, yA: 1.4, yB: 2.85, yP: 1.75, zc: 0.05 }
+const SL = { x0: -9.3, x1: 8.1, yb: 1.0, yt: 3.15, zr: 1.27, rc: 0.3, yA: 1.16, yB: 2.84, yP: 2.2, zc: 0.05 }
 const BORE_Y = 2.25
 const ROD_Y = 1.47
 const MUZZLE_R = 0.53
 const ROD_R = 0.24
-const PORT: [number, number] = [-2.8, 1.25]
-const SLANT = 0.65 // Gen5 serrations lean back at the top
-const REAR_GROOVES = Array.from({ length: 6 }, (_, i) => -8.6 + i * 0.36)
-const FRONT_GROOVES = Array.from({ length: 6 }, (_, i) => 6.25 + i * 0.28)
-const GROOVE_HW = 0.09
-const GROOVE_D = 0.085
+const PORT: [number, number] = [-3.5, 0.95]
+const HOOD_X0 = -1.73 // rear window (extractor) ends, barrel hood face begins
+// Serrations: 7 wide cuts at the rear (almost vertical), 7 narrower, more slanted ones at the front.
+interface Groove { xc: number; slant: number; hw: number }
+const GROOVES: Groove[] = [
+  ...Array.from({ length: 7 }, (_, i) => ({ xc: -8.05 + i * 0.525, slant: 0.07, hw: 0.16 })),
+  ...Array.from({ length: 7 }, (_, i) => ({ xc: 3.95 + i * 0.49, slant: 0.27, hw: 0.14 })),
+]
+const GROOVE_D = 0.09
 
 interface Stn { x: number; d: number; d2?: number; inset: number; notch: boolean; wall?: 1 | -1; yP?: number }
 
@@ -315,17 +352,16 @@ function buildSlideGeometry() {
   const rearR = 0.2, frontR = 0.16
   for (const d of [0, 0.03, 0.07, 0.12, rearR]) stn.push({ x: x0 + d, d: 0, inset: endInset(rearR, d), notch: false })
   const mids: Stn[] = []
-  const centres = [...REAR_GROOVES, ...FRONT_GROOVES]
-  const prof = (x: number, xc: number) => GROOVE_D * Math.min(1, Math.max(0, 1 - (Math.abs(x - xc) - GROOVE_HW * 0.35) / (GROOVE_HW * 0.65)))
-  const depthAt = (x: number, shift: number) => Math.max(0, ...centres.map((xc) => prof(x, xc - shift)))
+  const prof = (x: number, xc: number, hw: number) => GROOVE_D * Math.min(1, Math.max(0, 1 - (Math.abs(x - xc) - hw * 0.8) / (hw * 0.2)))
+  const depthAt = (x: number, upper: boolean) => Math.max(0, ...GROOVES.map((g) => prof(x, g.xc - (upper ? g.slant : 0), g.hw)))
   const crumbs = new Set<number>()
-  for (const xc of centres) for (const sh of [0, SLANT]) for (const o of [-GROOVE_HW, -GROOVE_HW * 0.35, GROOVE_HW * 0.35, GROOVE_HW]) crumbs.add(Math.round((xc - sh + o) * 1000) / 1000)
-  for (const x of crumbs) mids.push({ x, d: depthAt(x, 0), d2: depthAt(x, SLANT), inset: 0, notch: false })
+  for (const g of GROOVES) for (const sh of [0, g.slant]) for (const o of [-g.hw, -g.hw * 0.8, g.hw * 0.8, g.hw]) crumbs.add(Math.round((g.xc - sh + o) * 1000) / 1000)
+  for (const x of crumbs) mids.push({ x, d: depthAt(x, false), d2: depthAt(x, true), inset: 0, notch: false })
   // port: vertical rear wall, flat floor, then a ramp that climbs out through the top (the angled front edge)
-  const ramp: [number, number][] = [[PORT[1], 1.75], [PORT[1] + 0.25, 2.15], [PORT[1] + 0.5, 2.6], [PORT[1] + 0.7, 3.05]]
+  const ramp: [number, number][] = [[PORT[1], SL.yP], [PORT[1] + 0.1, 2.62], [PORT[1] + 0.2, 3.05]]
   mids.push({ x: PORT[0], d: 0, inset: 0, notch: false }, { x: PORT[0], d: 0, inset: 0, notch: true, wall: 1 })
   for (const [x, yP] of ramp) mids.push({ x, d: 0, inset: 0, notch: true, yP })
-  mids.push({ x: PORT[1] + 0.7, d: 0, inset: 0, notch: false, wall: -1 })
+  mids.push({ x: PORT[1] + 0.2, d: 0, inset: 0, notch: false, wall: -1 })
   mids.sort((a, b) => a.x - b.x)
   stn.push(...mids)
   for (const d of [frontR, 0.12, 0.07, 0.03, 0]) stn.push({ x: x1 - d, d: 0, inset: endInset(frontR, d), notch: false })
@@ -370,128 +406,49 @@ function buildSlideGeometry() {
   return toCreasedNormals(g, 0.7)
 }
 
-// ── red dot optic: Trijicon RMR Type 2 proportions (origin at the centre of its base) ──
-/** Rounded-rectangle ring in (z, y), CCW from the bottom centre. */
-function rrRing(hw: number, y0: number, y1: number, r0: number): V2[] {
-  const r = Math.max(0.05, Math.min(r0, hw - 0.01, (y1 - y0) / 2 - 0.01))
-  const half: V2[] = [[0, y0]]
-  for (let k = 0; k <= 4; k++) { const a = -Math.PI / 2 + (k / 4) * (Math.PI / 2); half.push([hw - r + Math.cos(a) * r, y0 + r + Math.sin(a) * r]) }
-  for (let k = 0; k <= 4; k++) { const a = (k / 4) * (Math.PI / 2); half.push([hw - r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]) }
-  half.push([0, y1])
-  const ring: V2[] = [...half]
-  for (let i = half.length - 2; i >= 1; i--) ring.push([-half[i][0], half[i][1]])
-  return ring
-}
-
-/** Hollow, open-ended housing whose roof climbs towards the window. */
-function housingGeometry(xs: number[], tops: number[], hwO: number[], hwI: number[]) {
-  const outer = xs.map((_, i) => rrRing(hwO[i], 0.3, tops[i], 0.62))
-  const inner = xs.map((_, i) => rrRing(hwI[i], 0.8, tops[i] - 0.5, 0.4))
-  const pos: number[] = [], uv: number[] = []
-  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, want?: THREE.Vector3) => {
-    const nrm = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a))
-    if (nrm.lengthSq() < 1e-12) return
-    if (want && nrm.dot(want) < 0) { const t = b; b = c; c = t }
-    for (const p of [a, b, c]) { pos.push(p.x, p.y, p.z); uv.push(p.x * 0.3, (p.y + p.z) * 0.3) }
-  }
-  const V = (rings: V2[][], s: number, i: number) => new THREE.Vector3(xs[s], rings[s][i][1], rings[s][i][0])
-  for (let s = 0; s < xs.length - 1; s++) {
-    for (let i = 0; i < outer[0].length; i++) {
-      const j = (i + 1) % outer[0].length
-      tri(V(outer, s, i), V(outer, s + 1, i), V(outer, s + 1, j))
-      tri(V(outer, s, i), V(outer, s + 1, j), V(outer, s, j))
-      // inside of the tube faces the other way
-      tri(V(inner, s, i), V(inner, s + 1, j), V(inner, s + 1, i))
-      tri(V(inner, s, i), V(inner, s, j), V(inner, s + 1, j))
-    }
-  }
-  const cap = (si: number, dir: 1 | -1) => {
-    const c = outer[si].map(([z, y]) => new THREE.Vector2(z, y))
-    const h = inner[si].map(([z, y]) => new THREE.Vector2(z, y))
-    const faces = THREE.ShapeUtils.triangulateShape(c, [h])
-    const all = c.concat(h)
-    for (const f of faces) tri(new THREE.Vector3(xs[si], all[f[0]].y, all[f[0]].x), new THREE.Vector3(xs[si], all[f[1]].y, all[f[1]].x), new THREE.Vector3(xs[si], all[f[2]].y, all[f[2]].x), new THREE.Vector3(dir, 0, 0))
-  }
-  cap(0, -1)
-  cap(xs.length - 1, 1)
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  return toCreasedNormals(g, 0.7)
-}
-
-/** Lens tint: the green-to-amber sweep you see on a real coated reflex window. */
-function lensTexture() {
-  const c = document.createElement('canvas')
-  c.width = 256; c.height = 160
-  const x = c.getContext('2d')!
-  const rr = (px: number, py: number, w: number, h: number, r: number) => { x.beginPath(); x.roundRect(px, py, w, h, r) }
-  rr(4, 4, 248, 152, 46)
-  x.clip()
-  const g = x.createLinearGradient(0, 0, 256, 160)
-  g.addColorStop(0, 'rgba(70,190,120,0.62)')
-  g.addColorStop(0.5, 'rgba(120,170,100,0.5)')
-  g.addColorStop(1, 'rgba(235,140,45,0.62)')
-  x.fillStyle = g
-  x.fillRect(0, 0, 256, 160)
-  const h = x.createLinearGradient(0, 0, 0, 160)
-  h.addColorStop(0, 'rgba(255,255,255,0.28)')
-  h.addColorStop(0.35, 'rgba(255,255,255,0)')
-  x.fillStyle = h
-  x.fillRect(0, 0, 256, 160)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
-
+// ── red dot optic (origin at the centre of its base) ───────────
 function buildOptic(m: PM) {
   const g = new THREE.Group()
-  const L = 4.57
-  const x1 = 2.0
-  g.add(rbox(L, 0.42, 2.79, 0, 0.21, 0, m.anodized, 0.14))
-  // one cast body: narrow low emitter block at the back, widening and rising to the window
-  g.add(new THREE.Mesh(
-    housingGeometry([-2.28, -1.9, -1.0, 0.2, 1.3, 2.0, 2.28], [1.62, 1.66, 1.8, 2.08, 2.36, 2.52, 2.52], [0.95, 1.02, 1.12, 1.25, 1.34, 1.4, 1.4], [0.6, 0.66, 0.76, 0.88, 0.96, 1.0, 1.0]),
-    m.anodized))
-  // window frame: a slightly proud, bevelled bezel around the lens
-  const lipO = rounded([[-1.44, 0.26], [1.44, 0.26], [1.44, 2.6], [-1.44, 2.6]], 0.62)
-  const lipI = rounded([[-1.0, 0.8], [1.0, 0.8], [1.0, 2.02], [-1.0, 2.02]], 0.4)
-  g.add(new THREE.Mesh(extX(shapeFrom(lipO, [lipI]), x1 - 0.32, x1 + 0.04, 0.05), m.anodized))
-  // coated lens
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 1.26), new THREE.MeshBasicMaterial({ map: lensTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+  const L = 3.9
+  const base = rbox(L, 0.42, 2.3, 0, 0.21, 0, m.anodized, 0.12)
+  g.add(base)
+  const outer = rounded([[-1.15, 0.3], [1.15, 0.3], [1.15, 2.15], [-1.15, 2.15]], 0.42)
+  const inner = rounded([[-0.84, 0.62], [0.84, 0.62], [0.84, 1.96], [-0.84, 1.96]], 0.3)
+  const x0 = -1.5, x1 = 1.95
+  g.add(new THREE.Mesh(extX(shapeFrom(outer, [inner]), x0, x1, 0.07), m.anodized))
+  // sloped rear roof bridge so the housing reads as one cast body
+  g.add(rbox(1.05, 0.35, 2.0, -1.2, 2.0, 0, m.anodized, 0.1))
+  // lens
+  const lens = new THREE.Mesh(new THREE.ShapeGeometry(shapeFrom(rounded([[-0.85, 0.6], [0.85, 0.6], [0.85, 1.98], [-0.85, 1.98]], 0.3))), m.glass)
   lens.rotation.y = Math.PI / 2
-  lens.rotation.z = 0.12
-  lens.position.set(x1 - 0.4, 1.41, 0)
+  lens.rotation.z = 0.1
+  lens.position.x = x1 - 0.35
   g.add(lens)
-  // emitter window at the back of the viewing channel
-  g.add(rbox(0.8, 0.22, 0.5, -1.55, 0.97, 0, m.cavity, 0.05))
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), m.dot)
-  led.position.set(-1.15, 1.04, 0)
+  // emitter block and its LED
+  g.add(rbox(0.9, 0.3, 0.7, -1.25, 0.56, 0, m.cavity, 0.06))
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), m.dot)
+  led.position.set(-0.75, 0.72, 0)
   g.add(led)
+  // dot + glow, sitting on the lens
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), m.dot)
-  dot.position.set(x1 - 0.45, 1.42, 0)
+  dot.position.set(x1 - 0.4, 1.3, 0)
   dot.name = 'dot'
   g.add(dot)
   const glow = makeGlow()
   glow.position.copy(dot.position)
   glow.name = 'dotGlow'
   g.add(glow)
-  // roof: adjustment cap and slot, side buttons, screw ring
-  g.add(cyl('y', 0.25, 0.07, 0.55, 2.28, 0, m.darkSteel))
-  g.add(rbox(0.5, 0.04, 0.05, 0.55, 2.32, 0, m.groove, 0.01))
-  for (const s of [1, -1]) {
-    g.add(cyl('z', 0.2, 0.09, -1.3, 1.0, s * 1.0, m.darkSteel))
-    g.add(rbox(0.5, 0.24, 0.1, -0.35, 0.78, s * 1.22, m.rubber, 0.05))
-    g.add(rbox(0.5, 0.24, 0.1, 0.4, 0.78, s * 1.28, m.rubber, 0.05))
-  }
-  for (const x of [-1.75, 1.75]) for (const z of [-0.95, 0.95]) g.add(cyl('y', 0.15, 0.06, x, 0.43, z, m.steel, 16))
-  const mark = textDecal(1.5, 0.34, (c, W, H) => { c.font = `700 ${H * 0.7}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('EMBER', W / 2, H / 2) })
-  mark.position.set(0.4, 1.5, 1.3)
+  // adjustment screws, battery cap and buttons
+  g.add(cyl('y', 0.22, 0.06, 0.3, 2.17, 0, m.darkSteel))
+  g.add(cyl('z', 0.2, 0.1, -1.25, 1.2, 1.17, m.darkSteel))
+  g.add(cyl('z', 0.2, 0.1, -1.25, 1.2, -1.17, m.darkSteel))
+  g.add(rbox(0.5, 0.22, 0.12, -0.35, 0.8, 1.18, m.rubber, 0.04))
+  g.add(rbox(0.5, 0.22, 0.12, 0.35, 0.8, 1.18, m.rubber, 0.04))
+  // mounting screws
+  for (const x of [-1.45, 1.45]) for (const z of [-0.78, 0.78]) g.add(cyl('y', 0.14, 0.06, x, 0.43, z, m.steel, 16))
+  const mark = textDecal(1.3, 0.3, (c, W, H) => { c.font = `700 ${H * 0.7}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('RMR', W / 2, H / 2) })
+  mark.position.set(0.5, 1.9, 1.16)
   g.add(mark)
-  const markL = textDecal(1.5, 0.34, (c, W, H) => { c.font = `700 ${H * 0.7}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('EMBER', W / 2, H / 2) })
-  markL.rotation.y = Math.PI
-  markL.position.set(0.4, 1.5, -1.3)
-  g.add(markL)
   return g
 }
 
@@ -511,7 +468,7 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
     spring: new THREE.Group(), magazine: new THREE.Group(), optic: new THREE.Group(),
   }
   Object.values(parts).forEach((p) => root.add(p))
-  const { x0, x1, yb, yt, zr } = SL
+  const { x0, x1, yb, yt, zr, rc } = SL
   const both = (fn: (s: 1 | -1) => THREE.Object3D, into: THREE.Group) => { into.add(fn(1)); into.add(fn(-1)) }
 
   // ── SLIDE ──
@@ -532,12 +489,21 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   pin.position.set(x0 - 0.075, 2.25, 0)
   parts.slide.add(pin)
 
-  // ejection port: barrel hood seated in the cut, dark pocket behind it, extractor claw
-  parts.slide.add(rbox(2.5, 0.9, 0.9, 0.05, SL.yP + 0.4, 0.57, m.barrel, 0.05))
-  parts.slide.add(rbox(1.25, 0.04, 0.95, -1.95, SL.yP + 0.03, 0.64, m.cavity, 0.01))
-  parts.slide.add(rbox(0.4, 0.62, 0.22, -2.4, SL.yP + 0.34, 1.0, m.steel, 0.05))
-  const hoodMark = textDecal(1.2, 0.3, (c, W, H) => { c.font = `600 ${H * 0.55}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('9×19', W / 2, H / 2) }, '#d6dadd', 1)
-  hoodMark.position.set(0.1, SL.yP + 0.42, 1.026)
+  // ejection port (from the reference photo): a shallow window. Rear part = extractor under a thin top bridge,
+  // front part = the barrel hood's flat face with its serial number just under the slide top.
+  const pX1 = PORT[1] - 0.03
+  parts.slide.add(rbox(pX1 - PORT[0], 0.05, 1.0, (PORT[0] + pX1) / 2, SL.yP + 0.025, 0.58, m.cavity, 0.01))
+  parts.slide.add(rbox(HOOD_X0 - PORT[0], yt - 0.3 - SL.yP, 0.9, (PORT[0] + HOOD_X0) / 2, (SL.yP + yt - 0.3) / 2, 0.52, m.cavity, 0.02))
+  parts.slide.add(rbox(1.15, 0.62, 0.2, -2.75, SL.yP + 0.42, 0.95, m.extractor, 0.05))
+  parts.slide.add(rbox(0.16, 0.7, 0.2, HOOD_X0 - 0.14, SL.yP + 0.42, 0.95, m.cavity, 0.03))
+  const hoodTop = yt - 0.07
+  parts.slide.add(rbox(pX1 - HOOD_X0, hoodTop - SL.yP, 0.9, (HOOD_X0 + pX1) / 2, (SL.yP + hoodTop) / 2, 0.55, m.hood, 0.04))
+  // thin bridge of slide metal over the extractor window, flush with the slide top
+  const arc: V2[] = [15, 30, 45, 60, 75, 90].map((a) => { const t = THREE.MathUtils.degToRad(a); return [-(zr - rc + Math.cos(t) * rc), yt - rc + Math.sin(t) * rc] as V2 })
+  const bridge = new THREE.Mesh(extX(shapeFrom([[-SL.zc, 2.93], ...arc, [-SL.zc, yt]]), PORT[0], HOOD_X0, 0.004), m.slide)
+  parts.slide.add(bridge)
+  const hoodMark = textDecal(1.85, 0.3, (c, W, H) => { c.font = `600 ${H * 0.7}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('SLR4721', W / 2, H / 2) }, '#8a9096', 0.3)
+  hoodMark.position.set((HOOD_X0 + pX1) / 2 + 0.02, hoodTop - 0.24, 1.006)
   parts.slide.add(hoodMark)
 
   // sights
@@ -562,26 +528,32 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   parts.slide.add(dotW)
 
   // optic mounting plate, set into the top of the slide
-  parts.slide.add(rbox(4.8, 0.16, 2.2, -5.1, yt + 0.06, 0, m.anodized, 0.05))
-  for (const x of [-7.2, -3.0]) for (const z of [-0.85, 0.85]) parts.slide.add(cyl('y', 0.12, 0.05, x, yt + 0.15, z, m.steel, 16))
+  parts.slide.add(rbox(4.3, 0.16, 2.0, -4.95, yt + 0.06, 0, m.anodized, 0.05))
+  for (const x of [-6.75, -3.15]) for (const z of [-0.8, 0.8]) parts.slide.add(cyl('y', 0.12, 0.05, x, yt + 0.15, z, m.steel, 16))
 
   // markings (left side large, right side small), laser-etched look
   const left = textDecal(11.5, 0.7, (c, W, H) => {
     c.font = `700 ${H * 0.62}px Archivo, Arial, sans-serif`
-    c.textAlign = 'left'; c.fillText('IRONVALE', 0.02 * W, H / 2)
+    c.textAlign = 'left'; c.fillText('SALAAR', 0.02 * W, H / 2)
     c.font = `500 ${H * 0.55}px Archivo, Arial, sans-serif`
     c.fillText('9 Gen5', 0.3 * W, H / 2); c.fillText('USA', 0.55 * W, H / 2); c.fillText('9×19', 0.78 * W, H / 2)
   })
   left.rotation.y = Math.PI
   left.position.set(-0.4, 2.1, -zr - 0.005)
   parts.slide.add(left)
-  const right = textDecal(3.4, 0.5, (c, W, H) => {
-    c.font = `500 ${H * 0.6}px Archivo, Arial, sans-serif`
-    c.textAlign = 'left'; c.fillText('IRONVALE', 0.02 * W, H / 2)
-    c.fillText('IV·4721', 0.64 * W, H / 2)
-  }, '#9ea4aa')
-  right.position.set(3.75, 1.95, zr + 0.005)
-  parts.slide.add(right)
+  // right side, like a real Glock: maker's mark behind the port, serial number on the slide under it
+  const logo = textDecal(0.85, 0.46, (c, W, H) => {
+    c.strokeStyle = '#8a9096'; c.lineWidth = H * 0.07
+    c.beginPath(); c.roundRect(W * 0.04, H * 0.1, W * 0.92, H * 0.8, H * 0.2); c.stroke()
+    c.font = `700 ${H * 0.5}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('ST', W / 2, H / 2 + H * 0.03)
+  }, '#8a9096', 0.3)
+  logo.position.set(-4.4, 2.05, zr + 0.005)
+  parts.slide.add(logo)
+  const serial = textDecal(1.95, 0.3, (c, W, H) => {
+    c.font = `600 ${H * 0.72}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.fillText('SLR4721', W / 2, H / 2)
+  }, '#8a9096', 0.3)
+  serial.position.set(-0.2, 1.6, zr + 0.005)
+  parts.slide.add(serial)
 
   // ── FRAME ──
   const frameBase = new THREE.Mesh(ext(shapeFrom(FRAME_OUTLINE, [GUARD_HOLE]), 2.4, 0.13, 4), m.frame)
@@ -590,10 +562,15 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   parts.frame.add(pillow)
   // textured panels, both sides
   both((s) => {
-    const panel = new THREE.Mesh(ext(shapeFrom(rounded(GRIP_PANEL, 0.3, 4)), 0.1, 0.05, 2), m.grip)
+    const panel = new THREE.Mesh(ext(shapeFrom(rounded(GRIP_PANEL, 0.45, 4)), 0.1, 0.04, 2), m.grip)
     panel.position.z = s * 1.5
     return panel
   }, parts.frame)
+  // the back strap carries the same stippling as the side panels
+  const strap = new THREE.Mesh(ribbon(BACKSTRAP, 0.95, 0.03), m.grip)
+  strap.material = (m.grip as THREE.MeshPhysicalMaterial).clone()
+  ;(strap.material as THREE.MeshPhysicalMaterial).side = THREE.DoubleSide
+  parts.frame.add(strap)
   // dust cover step with accessory rail slots
   parts.frame.add(rbox(4.9, 1.2, 2.52, 5.6, 0.38, 0, m.frame, 0.1))
   for (const x of [4.5, 5.8]) parts.frame.add(rbox(0.3, 0.46, 2.6, x, -0.38, 0, m.groove, 0.02))
@@ -645,7 +622,7 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   parts.frame.add(catchLeft)
   const catchRight = rbox(0.8, 0.9, 0.14, -3.53, -2.76, 1.5, m.polymer, 0.05)
   parts.frame.add(catchRight)
-  const frameMark = textDecal(2.8, 0.3, (c, W, H) => { c.font = `600 ${H * 0.62}px Archivo, Arial, sans-serif`; c.textAlign = 'left'; c.fillText('VALE 9 · 9×19 · IRONVALE', 0.02 * W, H / 2) }, '#7e858c', 0.2)
+  const frameMark = textDecal(2.8, 0.3, (c, W, H) => { c.font = `600 ${H * 0.62}px Archivo, Arial, sans-serif`; c.textAlign = 'left'; c.fillText('SALAAR TRADERS · 9×19', 0.02 * W, H / 2) }, '#7e858c', 0.2)
   frameMark.position.set(-5.2, -0.15, 1.455)
   parts.frame.add(frameMark)
   parts.frame.add(rbox(3.5, 0.03, 2.0, -7.55, -8.375, 0, m.cavity, 0.01))
@@ -715,7 +692,7 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   // ── OPTIC ──
   if (opts.optic !== false) {
     const o = buildOptic(m)
-    o.position.set(-5.1, yt + 0.14, 0)
+    o.position.set(-4.95, yt + 0.14, 0)
     parts.optic.add(o)
   }
 
@@ -730,7 +707,7 @@ export function buildPistol(finish: PistolFinish = 'black', opts: { optic?: bool
   }
   const anchors = {
     slide: new THREE.Vector3(4.5, 3.15, 1.3),
-    optic: new THREE.Vector3(-5.1, 5.6, 0),
+    optic: new THREE.Vector3(-4.95, 5.2, 0),
     barrel: new THREE.Vector3(5.5, BORE_Y + 0.5, 0),
     spring: new THREE.Vector3(5.5, ROD_Y + 0.3, 0),
     magazine: new THREE.Vector3(-7.6, -8.8, 1.2),

@@ -4,7 +4,7 @@ import type { PhotoKey } from '~/utils/media'
 defineProps<{ title: string; lede?: string; crumb?: string; photo?: PhotoKey; pos?: string }>()
 </script>
 <template>
-  <header class="banner" :class="{ 'has-photo': photo }">
+  <header class="banner" :class="{ 'has-photo': photo, 'theme-dark': photo }">
     <div v-if="photo" class="bg" aria-hidden="true"><Photo :name="photo" :pos="pos" eager sizes="100vw" /></div>
     <div class="grade" aria-hidden="true" />
     <svg class="ret" viewBox="0 0 400 400" aria-hidden="true">

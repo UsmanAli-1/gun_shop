@@ -10,14 +10,14 @@ useSeoMeta({ title: 'Our company', description: 'Who we are, how we test, and wh
       <div class="wrap split">
         <div class="prose">
           <h2>What we do</h2>
-          <p>We sell pistols and rifles from manufacturers we trust, and we design our own optics, holsters and mounts to go with them. Every item we sell is something our team has carried, shot and abused first.</p>
+          <p>We sell pistols and rifles from manufacturers we trust, and stock the optics, holsters and mounts we trust to go with them. Every item we sell is something our team has carried, shot and abused first.</p>
           <p>Firearms are function-checked and test-fired in our shop before they ship. Optics go through recoil, drop and water testing on every production run. Holsters are fit-checked against the exact guns we list them for.</p>
           <h2>Who we serve</h2>
           <p>Everyday carriers, competitive shooters, hunters, and the service members and officers who rely on duty gear. We build for people who'd rather practice than troubleshoot.</p>
         </div>
         <figure class="fig">
           <div class="fimg"><Photo name="sniperProne" :ratio="4 / 5" sizes="(max-width: 860px) 100vw, 40vw" /></div>
-          <figcaption>Every Crestline scope is box-tested at 100 yards before it leaves the line.</figcaption>
+          <figcaption>Every optic is box-tested at 100 yards before it leaves the line.</figcaption>
         </figure>
       </div>
     </section>

@@ -5,7 +5,7 @@ type Policy = { title: string; lede: string; sections: { h: string; p: string[] 
 const policies: Record<string, Policy> = {
   shipping: { title: 'Shipping details', lede: 'How and when your order ships.', sections: [
     { h: 'Processing time', p: ['Orders placed before 2pm on business days ship the same day. Orders placed later ship the next business day.'] },
-    { h: 'Rates', p: [`Optics, holsters, mounts and armor ship free on orders over ${brand.freeShippingOver} USD. Orders under that ship for a flat 12 USD.`] },
+    { h: 'Rates', p: [`Optics, holsters, mounts and armor ship free on orders over ${money(brand.freeShippingOver)}. Orders under that ship for a flat ${money(12)}.`] },
     { h: 'Firearms', p: [brand.firearmNotice, 'You pick a receiving dealer at checkout. We email you when your firearm arrives, and the dealer completes the transfer.'] },
     { h: 'Restricted locations', p: ['Some products cannot ship to every state or country. Checkout will warn you before you pay if an item in your cart is restricted for your address.'] },
   ] },

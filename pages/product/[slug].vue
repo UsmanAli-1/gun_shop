@@ -16,7 +16,7 @@ const choice = reactive<Record<string, string>>({})
 watchEffect(() => product.value.variants?.forEach((v) => (choice[v.name] ||= v.options[0])))
 const qty = ref(1)
 const view = ref(0)
-const gallery = computed(() => product.value.media.length ? product.value.media : [{ render: 'pistol' }])
+const gallery = computed(() => product.value.media.length ? product.value.media : [{ photo: 'glockBlack' }])
 watch(() => route.params.slug, () => (view.value = 0))
 // Hover-to-zoom on the main image.
 const zoom = reactive({ on: false, x: 50, y: 50 })
@@ -55,7 +55,7 @@ useHead(() => ({
       '@context': 'https://schema.org', '@type': 'Product', name: product.value.name, description: product.value.description,
       brand: { '@type': 'Brand', name: brand.name },
       aggregateRating: { '@type': 'AggregateRating', ratingValue: product.value.rating, reviewCount: product.value.reviewCount },
-      offers: { '@type': 'Offer', price: product.value.price, priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `${config.public.siteUrl}/product/${product.value.slug}` },
+      offers: { '@type': 'Offer', price: Math.round(product.value.price * USD_TO_PKR), priceCurrency: 'PKR', availability: 'https://schema.org/InStock', url: `${config.public.siteUrl}/product/${product.value.slug}` },
     }),
   }],
 }))
@@ -182,7 +182,7 @@ useHead(() => ({
 .gallery { position: sticky; top: calc(var(--header-h) + 1.5rem); align-self: start; }
 .main { position: relative; aspect-ratio: 4/3; border: 1px solid var(--steel-700); overflow: hidden; cursor: zoom-in; }
 .frame { position: absolute; inset: 0; transition: transform .35s var(--ease); }
-.count { position: absolute; right: 1rem; bottom: 1rem; z-index: 2; font-size: .8rem; padding: .2rem .55rem; background: rgba(14,17,21,.7); color: var(--bone-dim); }
+.count { position: absolute; right: 1rem; bottom: 1rem; z-index: 2; font-size: .8rem; padding: .2rem .55rem; background: rgba(var(--ink-rgb),.8); color: var(--bone-dim); }
 .badge { position: absolute; z-index: 2; top: 1rem; left: 1rem; padding: .25rem .6rem; background: var(--bone); color: var(--steel-950); font-size: .82rem; font-weight: 600; }
 .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin-top: .75rem; }
 .thumbs button { aspect-ratio: 4/3; border: 1px solid var(--steel-700); overflow: hidden; padding: 0; background: none; opacity: .65; transition: opacity .2s, border-color .2s; }
@@ -245,7 +245,7 @@ dd { margin: 0; font-weight: 500; text-align: right; }
   .panel.two { grid-template-columns: 1fr; gap: 2rem; }
   .specs { grid-template-columns: 1fr; }
   .perks { grid-template-columns: 1fr; }
-  .sticky-buy { display: flex; position: fixed; inset: auto 0 0; z-index: 40; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem var(--gutter); background: rgba(18, 22, 27, .95); backdrop-filter: blur(10px); border-top: 1px solid var(--steel-700); }
+  .sticky-buy { display: flex; position: fixed; inset: auto 0 0; z-index: 40; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem var(--gutter); background: rgba(var(--ink-rgb), .95); backdrop-filter: blur(10px); border-top: 1px solid var(--steel-700); }
   .sticky-buy div { display: grid; font-size: .9rem; }
   .pdp { padding-bottom: 76px; }
 }

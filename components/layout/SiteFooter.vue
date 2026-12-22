@@ -15,7 +15,7 @@ const cols = [
 </script>
 
 <template>
-  <footer class="ftr">
+  <footer class="ftr theme-dark">
     <div class="pledge wrap">
       <div><strong>Lifetime warranty</strong><span>On every optic and holster, no receipt needed.</span></div>
       <div><strong>Free shipping over {{ money(brand.freeShippingOver) }}</strong><span>Firearms ship to your local dealer.</span></div>

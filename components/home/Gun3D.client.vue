@@ -25,14 +25,16 @@ const visible = ref(false)
 const rootEl = ref<HTMLElement>()
 
 const labels = [
-  { key: 'optic', t: 'Ember micro dot', d: '3 MOA, motion wake' },
-  { key: 'slide', t: 'Nitrided slide', d: 'Front and rear serrations' },
-  { key: 'barrel', t: 'Match barrel', d: 'TiN coated, 3.9 in' },
-  { key: 'spring', t: 'Captured spring', d: 'Flat-wire, 18 lb' },
-  { key: 'frame', t: 'Polymer frame', d: 'Stippled grip, 18° angle' },
-  { key: 'magazine', t: 'Steel-lined mag', d: '15 rounds, witness holes' },
+  { key: 'optic', t: 'Red dot optic', d: 'RMR footprint, 3 MOA' },
+  { key: 'slide', t: 'nDLC slide', d: 'Front and rear serrations' },
+  { key: 'barrel', t: 'Marksman barrel', d: 'Hammer-forged, 4.02 in' },
+  { key: 'spring', t: 'Recoil spring', d: 'Captured on guide rod' },
+  { key: 'frame', t: 'Polymer frame', d: 'Stippled grip, 22° angle' },
+  { key: 'magazine', t: '15-round magazine', d: 'Steel-reinforced, witness holes' },
 ]
 const labelEls = ref<HTMLElement[]>([])
+const pinEls = ref<HTMLElement[]>([])
+const lineEls = ref<SVGPolylineElement[]>([])
 
 let raf = 0
 let dispose = () => {}
@@ -200,7 +202,8 @@ async function init() {
     for (const key of ['rx', 'ry', 'rz', 'fit', 'explode', 'dot', 'idle', 'oy'] as const) smooth[key] = lerp(smooth[key], target[key], kr)
     for (const key of ['x', 'y', 'w'] as const) smooth[key] = lerp(smooth[key], target[key], kp)
 
-    const onScreen = rects.some((r) => r.bottom > -vh * 0.2 && r.top < vh * 1.2)
+    // The pistol stays on screen for the whole journey, from the first dock to the last, not only while a dock is visible.
+    const onScreen = (vc >= centers[0] && vc <= centers[docks.length - 1]) || rects.some((r) => r.bottom > -vh * 0.2 && r.top < vh * 1.2)
     // Always fully opaque; only hidden when no dock is anywhere near the viewport.
     alphaS = first ? (onScreen ? 1 : 0) : lerp(alphaS, onScreen ? 1 : 0, 1 - Math.exp(-dt * 10))
     first = false
@@ -225,20 +228,36 @@ async function init() {
       const off = pistol.explode[key as keyof typeof pistol.explode]
       part.position.copy(off).multiplyScalar(pose.explode)
     }
-    // Labels follow their part.
+    // Callouts: a pin on each part, a leader line, and the cards stacked in one tidy column to the right of the gun.
     rig.updateMatrixWorld(true)
-    labels.forEach((l, n2) => {
-      const node = labelEls.value[n2]
-      if (!node) return
-      const anchor = pistol.anchors[l.key].clone().add(pistol.explode[l.key as keyof typeof pistol.explode].clone().multiplyScalar(pose.explode))
-      tmp.copy(anchor)
+    const o = Math.max(0, (pose.explode - 0.6) / 0.4)
+    const pins = labels.map((l) => {
+      tmp.copy(pistol.anchors[l.key]).add(pistol.explode[l.key as keyof typeof pistol.explode].clone().multiplyScalar(pose.explode))
       inner.localToWorld(tmp)
       tmp.project(camera)
-      const sx = (tmp.x * 0.5 + 0.5) * vw
-      const sy = (-tmp.y * 0.5 + 0.5) * vh
-      const o = Math.max(0, (pose.explode - 0.6) / 0.4)
-      node.style.transform = `translate(${sx}px, ${sy}px)`
-      node.style.opacity = String(o)
+      return { x: (tmp.x * 0.5 + 0.5) * vw, y: (-tmp.y * 0.5 + 0.5) * vh }
+    })
+    tmp.set(9.2, 0, 0)
+    inner.localToWorld(tmp)
+    tmp.project(camera)
+    const frontX = (tmp.x * 0.5 + 0.5) * vw
+    const cardW = Math.max(...labelEls.value.map((n) => n.offsetWidth || 0), 120)
+    const cardH = (labelEls.value[0]?.offsetHeight || 44) + (vw < 700 ? 6 : 10)
+    const colX = Math.min(Math.max(frontX, ...pins.map((p) => p.x)) + (vw < 700 ? 22 : 44), vw - cardW - 10)
+    const order = pins.map((p, n2) => n2).sort((p, q) => pins[p].y - pins[q].y)
+    const ys: number[] = []
+    order.forEach((idx, k) => { ys[idx] = k === 0 ? pins[idx].y : Math.max(pins[idx].y, ys[order[k - 1]] + cardH) })
+    const over = Math.max(...ys.map((y) => y + cardH / 2)) - (vh - 12)
+    if (over > 0) order.forEach((idx) => { ys[idx] -= over })
+    labels.forEach((l, n2) => {
+      const card = labelEls.value[n2], pin = pinEls.value[n2], line = lineEls.value[n2]
+      if (!card || !pin || !line) return
+      card.style.transform = `translate(${colX}px, ${ys[n2] - card.offsetHeight / 2}px)`
+      card.style.opacity = String(o)
+      pin.style.transform = `translate(${pins[n2].x}px, ${pins[n2].y}px)`
+      pin.style.opacity = String(o)
+      line.setAttribute('points', `${pins[n2].x},${pins[n2].y} ${colX - 26},${pins[n2].y} ${colX},${ys[n2]}`)
+      line.style.opacity = String(o)
     })
 
     // Red dot brightness.
@@ -288,9 +307,10 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootEl" class="gun3d" :class="{ on: visible }" aria-hidden="true">
     <canvas ref="canvas" />
-    <div v-for="(l, i) in labels" :key="l.key" :ref="(e) => { if (e) labelEls[i] = e as HTMLElement }" class="lbl">
-      <span class="pin" />
-      <span class="txt"><strong>{{ l.t }}</strong><small>{{ l.d }}</small></span>
+    <svg class="leaders" aria-hidden="true"><polyline v-for="(l, i) in labels" :key="l.key" :ref="(e) => { if (e) lineEls[i] = e as SVGPolylineElement }" fill="none" /></svg>
+    <span v-for="(l, i) in labels" :key="'p' + l.key" :ref="(e) => { if (e) pinEls[i] = e as HTMLElement }" class="pin" />
+    <div v-for="(l, i) in labels" :key="l.key" :ref="(e) => { if (e) labelEls[i] = e as HTMLElement }" class="card">
+      <strong>{{ l.t }}</strong><small>{{ l.d }}</small>
     </div>
   </div>
 </template>
@@ -298,10 +318,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .gun3d { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; }
 canvas { width: 100%; height: 100%; display: block; }
-.lbl { position: absolute; left: 0; top: 0; opacity: 0; display: flex; align-items: center; gap: .6rem; will-change: transform, opacity; }
-.pin { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--fde); background: var(--steel-950); margin-left: -4.5px; flex: none; }
-.txt { display: grid; padding: .35rem .6rem; background: rgba(14, 17, 21, .78); border-left: 2px solid var(--fde); backdrop-filter: blur(6px); white-space: nowrap; }
-.txt strong { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.1; }
-.txt small { color: var(--steel-300); font-size: .78rem; }
-@media (max-width: 700px) { .txt small { display: none; } .txt strong { font-size: .9rem; } }
+.leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.leaders polyline { stroke: var(--fde); stroke-width: 1; opacity: 0; stroke-linejoin: round; }
+.pin { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 2px solid var(--fde); background: var(--steel-950); opacity: 0; will-change: transform, opacity; }
+.card { position: absolute; left: 0; top: 0; opacity: 0; display: grid; gap: .1rem; padding: .4rem .7rem; background: var(--glass); border-left: 2px solid var(--fde); white-space: nowrap; will-change: transform, opacity; }
+.card strong { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.1; }
+.card small { color: var(--steel-300); font-size: .78rem; }
+@media (max-width: 700px) { .card { padding: .3rem .55rem; } .card small { display: none; } .card strong { font-size: .88rem; } }
 </style>

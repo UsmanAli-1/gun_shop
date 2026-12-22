@@ -45,7 +45,7 @@ function quickAdd() {
 .card { position: relative; display: grid; grid-template-rows: auto 1fr; background: var(--steel-850); border: 1px solid var(--steel-700); transition: border-color .25s; }
 .card:hover { border-color: var(--steel-600); }
 .media { position: relative; aspect-ratio: 4 / 3; display: block; overflow: hidden; }
-.media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, rgba(18,22,27,.55)); pointer-events: none; }
+.media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 70%, rgba(var(--ink-rgb),.35)); pointer-events: none; }
 .card:hover .media :deep(.photo), .card:hover .media :deep(img) { transform: scale(1.05); }
 .media :deep(img) { transition: transform .8s var(--ease); }
 .badge { position: absolute; top: .8rem; left: .8rem; z-index: 1; padding: .2rem .55rem; font-size: .78rem; font-weight: 600; background: var(--bone); color: var(--steel-950); }

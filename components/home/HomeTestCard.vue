@@ -52,7 +52,7 @@ const pillars = [
             </g>
           </g>
           <g font-family="Archivo, sans-serif" fill="#161B21">
-            <text x="40" y="530" font-size="15" opacity=".6">Model</text><text x="40" y="556" font-size="20" font-weight="600">Vale 9 Compact</text>
+            <text x="40" y="530" font-size="15" opacity=".6">Model</text><text x="40" y="556" font-size="20" font-weight="600">Glock 19 Gen5</text>
             <text x="230" y="530" font-size="15" opacity=".6">Distance</text><text x="230" y="556" font-size="20" font-weight="600">15 yd</text>
             <text x="360" y="530" font-size="15" opacity=".6">Group</text><text x="360" y="556" font-size="20" font-weight="600">1.1 in</text>
             <text x="40" y="596" font-size="15" opacity=".6">Ammunition: 124 gr FMJ</text><text x="360" y="596" font-size="15" opacity=".6">Inspector: R.K.</text>

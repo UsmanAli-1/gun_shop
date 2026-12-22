@@ -1,4 +1,4 @@
-# Ironvale Arms — Nuxt storefront
+# Salaar Traders — Nuxt storefront
 
 Firearms, optics, holsters and body-armor storefront built with **Nuxt 3 + Three.js + GSAP**. Page structure follows a modern
 optics/firearms store (mega-menu shop, category listings, product pages, support portals, programs, about,
@@ -63,7 +63,7 @@ the page; any element with `data-dock` is a slot the pistol flies into as you sc
 | Under cover | Drops muzzle-first into a 3D Kydex IWB holster |
 | Back pocket | Drops into a 3D pocket holster |
 | Dot on | Turns to show the optic with the red dot lit |
-| Landing card | Settles onto the Vale 9 product card |
+| Landing card | Settles onto the Glock 19 Gen5 product card |
 
 Move a dock in the markup (`components/home/HomeJourney.vue`) and the pistol follows. Pose attributes:
 `data-rx/ry/rz`, `data-fit` (+ `data-fit-m` for phones), `data-explode`, `data-dot`, `data-idle`,
@@ -98,3 +98,10 @@ Have a real GLB model of the client's pistol? Load it with `GLTFLoader` in `Gun3
 `/` · `/shop` (+ `?category=`, `?q=`, `?deals=1`, `?sort=`) · `/product/[slug]` · `/gear` · `/open-box` · `/cart` ·
 `/checkout` · `/account/login` · `/contact` · `/returns` · `/warranty` · `/military` · `/dealers` ·
 `/about` · `/about/story` · `/about/values` · `/blog` · `/blog/[slug]` · `/policies/[shipping|returns|warranty|terms|privacy|prop-65]`
+
+
+## Currency, brand and photos
+
+- Prices are stored in USD in `server/data/catalog.ts` and shown in Pakistani rupees: `money()` in `utils/format.ts` multiplies by `USD_TO_PKR` (280). Change that one number to update every price.
+- Brand name, contact details and the shipping threshold live in `app.config.ts`; the emblem is `public/brand/logo.webp` and is used by `components/ui/LogoMark.vue`.
+- Product photos are downloaded into `public/photos/` (three widths each) and listed in `utils/media.ts` with a link back to the Unsplash page they came from (Unsplash License, free for commercial use).

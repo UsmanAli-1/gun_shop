@@ -3,7 +3,7 @@ useSeoMeta({ title: 'Warranty claim' })
 const fields = [
   { name: 'name', label: 'Name', required: true, autocomplete: 'name' },
   { name: 'email', label: 'Email', type: 'email', required: true, autocomplete: 'email' },
-  { name: 'product', label: 'Product', required: true, placeholder: 'e.g. Crestline 1-6 FFP' },
+  { name: 'product', label: 'Product', required: true, placeholder: 'e.g. Glock 19 Gen5' },
   { name: 'serial', label: 'Serial number' },
   { name: 'issue', label: 'Describe the problem', type: 'textarea', required: true },
 ]

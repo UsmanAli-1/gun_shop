@@ -27,7 +27,7 @@ export default defineNuxtConfig({
       // Demo API lives in /server/api. When the Laravel API is ready set
       // NUXT_PUBLIC_API_BASE=https://api.yourdomain.com/api/v1 in .env — no code changes needed.
       apiBase: '/api',
-      siteUrl: 'https://ironvale.example',
+      siteUrl: 'https://salaartraders.example',
     },
   },
 
@@ -36,16 +36,18 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'en' },
       charset: 'utf-8',
       viewport: 'width=device-width, initial-scale=1',
-      titleTemplate: '%s · Ironvale Arms',
+      titleTemplate: '%s · Salaar Traders',
       meta: [
         { name: 'theme-color', content: '#161B21' },
         { name: 'description', content: 'Handguns, rifles, optics and carry gear — inspected, test-fired and backed for life.' },
-        { property: 'og:site_name', content: 'Ironvale Arms' },
+        { property: 'og:site_name', content: 'Salaar Traders' },
         { property: 'og:type', content: 'website' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', href: '/favicon.png' },
       ],
+      // Apply a saved light theme before first paint (dark is the default).
+      script: [{ innerHTML: "try{if(localStorage.getItem('salaar.theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}", tagPosition: 'head' }],
     },
     pageTransition: { name: 'page', mode: 'out-in' },
   },

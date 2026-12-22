@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PhotoKey } from '~/utils/media'
 const tiles: { slug: string; name: string; note: string; photo: PhotoKey; pos?: string; size?: string; count: string }[] = [
-  { slug: 'handguns', name: 'Handguns', note: 'Carry, duty and backcountry pistols', photo: 'pistolBlack', size: 'xl', count: '4 models' },
+  { slug: 'handguns', name: 'Handguns', note: 'Carry, duty and backcountry pistols', photo: 'pistolGray', size: 'xl', count: '4 models' },
   { slug: 'rifles', name: 'Rifles', note: 'Carbines, SBRs and precision bolt guns', photo: 'rifleLog', size: 'wide', count: '3 models' },
   { slug: 'armor', name: 'Body armor', note: 'Plates, carriers, helmets', photo: 'soldierVest', pos: '50% 30%', count: '4 products' },
   { slug: 'holsters', name: 'Holsters', note: 'IWB, pocket and duty', photo: 'holsterGun', count: '3 holsters' },
@@ -22,7 +22,7 @@ const tiles: { slug: string; name: string; note: string; photo: PhotoKey; pos?: 
         <NuxtLink to="/shop" class="btn ghost">Shop all</NuxtLink>
       </div>
       <div class="grid">
-        <NuxtLink v-for="t in tiles" :key="t.slug" :to="`/shop?category=${t.slug === 'lpvo' ? 'dot-sights,lpvo,prism-scopes' : t.slug}`" class="tile" :class="t.size">
+        <NuxtLink v-for="t in tiles" :key="t.slug" :to="`/shop?category=${t.slug === 'lpvo' ? 'dot-sights,lpvo,prism-scopes' : t.slug}`" class="tile theme-dark" :class="t.size">
           <Photo :name="t.photo" :pos="t.pos" :sizes="t.size === 'xl' ? '(max-width: 960px) 100vw, 50vw' : '(max-width: 960px) 50vw, 25vw'" />
           <span class="shade" aria-hidden="true" />
           <span class="frame" aria-hidden="true"><i /><i /><i /><i /></span>

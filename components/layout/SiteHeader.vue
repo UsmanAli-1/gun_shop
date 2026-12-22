@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCart } from '~/composables/useCart'
 const cart = useCart()
+const { theme, toggle: toggleTheme, init: initTheme } = useTheme()
 const route = useRoute()
 const scrolled = ref(false)
 const menu = ref<string | null>(null)
@@ -33,7 +34,7 @@ const nav = [
 ]
 
 function onScroll() { scrolled.value = window.scrollY > 24 }
-onMounted(() => { onScroll(); window.addEventListener('scroll', onScroll, { passive: true }) })
+onMounted(() => { initTheme(); onScroll(); window.addEventListener('scroll', onScroll, { passive: true }) })
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 watch(() => route.fullPath, () => { menu.value = null; mobileOpen.value = false; searchOpen.value = false })
 
@@ -68,6 +69,10 @@ function submitSearch() {
       </nav>
 
       <div class="tools">
+        <button class="icon-btn theme-btn" :aria-label="theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'" :title="theme === 'light' ? 'Dark mode' : 'Light mode'" @click="toggleTheme">
+          <svg v-if="theme === 'dark'" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          <svg v-else width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+        </button>
         <button class="icon-btn" aria-label="Search" @click="searchOpen = !searchOpen">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.8" /></svg>
         </button>
@@ -94,9 +99,9 @@ function submitSearch() {
               <span>{{ l.label }}</span><small>{{ l.note }}</small>
             </NuxtLink>
           </div>
-          <NuxtLink to="/product/ember-enclosed-ex" class="mega-feature plate">
-            <div class="mf-img"><ProductMedia :media="{ render: 'reddot-enclosed' }" alt="Ember Enclosed EX" /></div>
-            <div><small class="kicker">New</small><strong>Ember Enclosed EX</strong><span class="muted">Enclosed emitter for duty pistols</span></div>
+          <NuxtLink to="/product/holosun-509t" class="mega-feature plate">
+            <div class="mf-img"><ProductMedia :media="{ photo: 'dotClose' }" alt="Holosun 509T Enclosed" /></div>
+            <div><small class="kicker">New</small><strong>Holosun 509T Enclosed</strong><span class="muted">Enclosed emitter for duty pistols</span></div>
           </NuxtLink>
         </div>
       </div>
@@ -136,7 +141,7 @@ function submitSearch() {
 
 <style scoped>
 .hdr { position: fixed; inset: 0 0 auto; z-index: 50; transition: background .3s, border-color .3s; border-bottom: 1px solid transparent; }
-.hdr.solid { background: rgba(18, 22, 27, .92); backdrop-filter: blur(14px); border-bottom-color: var(--steel-700); }
+.hdr.solid { background: rgba(var(--ink-rgb), .92); backdrop-filter: blur(14px); border-bottom-color: var(--steel-700); }
 .bar { height: var(--header-h); display: flex; align-items: center; gap: 2rem; }
 .brand { flex: none; }
 .primary { display: flex; gap: .25rem; margin-inline: auto; }
@@ -186,5 +191,10 @@ function submitSearch() {
   .burger { display: grid; }
   .tools { margin-left: auto; }
 }
-@media (max-width: 560px) { .hide-sm { display: none; } }
+@media (max-width: 560px) {
+  .hide-sm { display: none; }
+  .bar { gap: .25rem; }
+  .tools { gap: 0; }
+  .icon-btn { width: 38px; }
+}
 </style>

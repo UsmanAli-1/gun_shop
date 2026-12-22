@@ -133,6 +133,6 @@ dt { color: var(--steel-300); }
 dd { margin: 0; }
 .total { font-size: 1.2rem; font-weight: 600; }
 .total dt { color: var(--bone); }
-.err { color: #E98A7C; font-size: .9rem; }
+.err { color: var(--err); font-size: .9rem; }
 @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .summary { position: static; } .row3, .row2 { grid-template-columns: 1fr; } }
 </style>

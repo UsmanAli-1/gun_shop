@@ -1,5 +1,5 @@
 {
-  "name": "ironvale-storefront",
+  "name": "salaar-traders-storefront",
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",

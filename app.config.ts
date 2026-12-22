@@ -1,14 +1,14 @@
 // Brand settings — change the name, contact details and navigation here.
 export default defineAppConfig({
   brand: {
-    name: 'Ironvale Arms',
-    short: 'Ironvale',
-    tagline: 'Built to carry. Tested to hold.',
-    email: 'support@ironvale.example',
-    phone: '+1 (555) 014-2260',
-    hours: 'Mon–Fri, 9am–6pm',
+    name: 'Salaar Traders',
+    short: 'Salaar',
+    tagline: 'Arms & ammunition you can trust.',
+    email: 'support@salaartraders.example',
+    phone: '+92 300 000 0000',
+    hours: 'Mon–Sat, 10am–7pm',
     freeShippingOver: 300,
-    currency: 'USD',
+    currency: 'PKR',
     socials: [
       { label: 'Instagram', href: 'https://instagram.com' },
       { label: 'YouTube', href: 'https://youtube.com' },
@@ -16,6 +16,6 @@ export default defineAppConfig({
       { label: 'X', href: 'https://x.com' },
     ],
     firearmNotice:
-      'Firearms are shipped to a licensed dealer in your area for transfer. Age, ID and background checks apply under local law.',
+      'Firearms are sold only against a valid arms licence and CNIC verification, and are handed over at the shop or through a licensed dealer, as local law requires.',
   },
 })

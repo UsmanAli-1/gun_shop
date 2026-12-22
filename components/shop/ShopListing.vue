@@ -4,7 +4,7 @@ import type { Category, Product } from '~~/server/data/catalog'
 import type { PhotoKey } from '~/utils/media'
 
 const bannerPhoto: Record<string, PhotoKey> = {
-  handguns: 'pistolBlack', rifles: 'rifleLog', 'dot-sights': 'handGun', lpvo: 'rifleScopeClose', 'prism-scopes': 'scopeTrees',
+  handguns: 'pistolGray', rifles: 'rifleLog', 'dot-sights': 'handGun', lpvo: 'rifleScopeClose', 'prism-scopes': 'scopeTrees',
   riflescopes: 'sniperProne', holsters: 'holstersTable', mounts: 'rifleScopeSoil', armor: 'soldierVest', gear: 'pistolAmmo',
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <section class="banner plate">
+  <section class="banner plate theme-dark">
     <div class="photo-bg" aria-hidden="true"><Photo name="teamGear" sizes="100vw" pos="50% 35%" /></div>
     <svg class="bg" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <g fill="none" stroke="#E8E2D6" stroke-opacity=".07">

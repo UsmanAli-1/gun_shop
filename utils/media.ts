@@ -1,9 +1,11 @@
 // Photography library. All photos are from Unsplash (free for commercial use under the Unsplash License)
 // and are served from Unsplash's image CDN with on-the-fly resizing. Replace any entry with the client's
 // own photography (or a Laravel-served URL) and every page that uses the key updates.
-export interface PhotoDef { src: string; alt: string; page: string; pos?: string }
+export interface PhotoDef { src: string; alt: string; page: string; pos?: string; /** true = downloaded into public/photos as <src>-480|960|1600.jpg */ local?: boolean }
 
 const U = (id: string) => `https://images.unsplash.com/${id}`
+/** A photo downloaded from Unsplash into public/photos (three widths). */
+const L = (name: string) => `/photos/${name}`
 
 export const photos = {
   pistolBlack: { src: U('photo-1595590424283-b8f17842773f'), alt: 'Black semi-automatic pistol on dark fabric', page: 'https://unsplash.com/photos/MfM3p2yn4Ew' },
@@ -35,6 +37,27 @@ export const photos = {
   helmet: { src: U('photo-1598744401489-b0787914d9a2'), alt: 'Man in camouflage wearing a ballistic helmet', page: 'https://unsplash.com/photos/WFYigs5OihU' },
   teamGear: { src: U('photo-1641810635290-04b9dbd21a21'), alt: 'Group of men in tactical gear', page: 'https://unsplash.com/photos/444M6ruAFhM' },
   camoRifle: { src: U('photo-1579912437766-7896df6d3cd3'), alt: 'Man in camouflage uniform holding a rifle', page: 'https://unsplash.com/photos/ZesUefCgYLc' },
+  // Product photography downloaded locally (Unsplash License) so the catalogue never depends on a third-party CDN.
+  dotPistolRed: { src: L('dot-pistol-red'), local: true, alt: 'Pistol with a red dot sight under red studio light', page: 'https://unsplash.com/photos/FRhYCzyIlLI' },
+  dotRedLit: { src: L('dot-red-lit'), local: true, alt: 'Pistol with a red dot optic lit in red', page: 'https://unsplash.com/photos/V4MFtMINUuY' },
+  dotClose: { src: L('dot-close'), local: true, alt: 'Close-up of a pistol with an optic and a 9mm round', page: 'https://unsplash.com/photos/Rz4eKtupyTI' },
+  dotVest: { src: L('dot-vest'), local: true, alt: 'Optic-equipped pistol resting on a plate carrier', page: 'https://unsplash.com/photos/WFi35k-opAw' },
+  dotHolo: { src: L('dot-holo'), local: true, alt: 'Holographic sight on a carbine, shooter in the background', page: 'https://unsplash.com/photos/pm1aXcxH5W4' },
+  dotRifle: { src: L('dot-rifle'), local: true, alt: 'Short carbine with a red dot and rail on a dark background', page: 'https://unsplash.com/photos/NZXkvELINdU' },
+  scopeClose: { src: L('scope-close'), local: true, alt: 'Close-up of a scope mounted on a rifle', page: 'https://unsplash.com/photos/8zVCtoOH6hs', pos: '50% 40%' },
+  scopeBipod: { src: L('scope-bipod'), local: true, alt: 'Scoped rifle on a bipod over green hills', page: 'https://unsplash.com/photos/2q3RH6grop4' },
+  scopeTarget: { src: L('scope-target'), local: true, alt: 'Scoped rifle beside a shot-up target', page: 'https://unsplash.com/photos/SrWw838OBWQ' },
+  rifleDotStump: { src: L('rifle-dot-stump'), local: true, alt: 'Carbine with a red dot on a stump above a valley', page: 'https://unsplash.com/photos/dntqkJecE6Y' },
+  woodRifleA: { src: L('wood-rifle-a'), local: true, alt: 'Tan rifle with an optic on a wooden table', page: 'https://unsplash.com/photos/aykTm863CFg' },
+  woodRifleB: { src: L('wood-rifle-b'), local: true, alt: 'Tan carbine with a mounted optic on dark wood', page: 'https://unsplash.com/photos/EhfQb8TBhKY' },
+  glockBlack: { src: L('glock-black'), local: true, alt: 'Glock pistol with a Trijicon RMR red dot and weapon light on a black background', page: 'https://unsplash.com/photos/_lgo1zoPp90' },
+  glockHand: { src: L('glock-hand'), local: true, alt: 'Glock pistol held in a hand', page: 'https://unsplash.com/photos/41SKIzYcFh0' },
+  glockLight: { src: L('glock-light'), local: true, alt: 'Glock pistol with a weapon light held in a hand', page: 'https://unsplash.com/photos/LcAaVZXDTkI' },
+  glockParts: { src: L('glock-parts'), local: true, alt: 'Disassembled Glock with slide, barrel, recoil spring and magazine laid out', page: 'https://unsplash.com/photos/ldbycTaEkIQ' },
+  glockHolsterDot: { src: L('glock-holster-dot'), local: true, alt: 'Glock 19 with a red dot sight in a leather holster', page: 'https://unsplash.com/photos/3-MMpFP_z9Y' },
+  glockIwb: { src: L('glock-iwb'), local: true, alt: 'Glock in an inside-the-waistband leather holster with a belt', page: 'https://unsplash.com/photos/SBlaaSFGhcM' },
+  plateCarrier: { src: L('plate-carrier'), local: true, alt: 'Multicam plate carrier with magazines standing on a floor', page: 'https://unsplash.com/photos/Bw5MpZ7AAfo' },
+  vestMan: { src: L('vest-man'), local: true, alt: 'Man wearing a low-profile plate carrier under an open shirt', page: 'https://unsplash.com/photos/V6nkjTLBIR4' },
 } satisfies Record<string, PhotoDef>
 
 export type PhotoKey = keyof typeof photos
@@ -47,5 +70,12 @@ export const renders = {
 } as const
 export type RenderKey = keyof typeof renders
 
-export const photoUrl = (key: PhotoKey, w: number, h?: number) =>
-  `${photos[key].src}?auto=format&fit=crop&q=70&w=${w}${h ? `&h=${h}` : ''}`
+const LOCAL_WIDTHS = [480, 960, 1600]
+/** Pixel widths a photo is available at (the CDN resizes on the fly, local files come in three sizes). */
+export const photoWidths = (key: PhotoKey) => ((photos[key] as PhotoDef).local ? LOCAL_WIDTHS : [480, 800, 1200, 1800, 2400])
+
+export const photoUrl = (key: PhotoKey, w: number, h?: number) => {
+  const p = photos[key] as PhotoDef
+  if (p.local) return `${p.src}-${LOCAL_WIDTHS.find((x) => x >= w) ?? 1600}.jpg`
+  return `${p.src}?auto=format&fit=crop&q=70&w=${w}${h ? `&h=${h}` : ''}`
+}

@@ -11,7 +11,7 @@ export interface CartLine {
   firearm?: boolean
 }
 
-const KEY = 'ironvale.cart'
+const KEY = 'salaar.cart'
 
 export function useCart() {
   const lines = useState<CartLine[]>('cart', () => [])

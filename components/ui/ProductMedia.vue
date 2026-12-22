@@ -9,7 +9,11 @@ const isRender = computed(() => !!props.media?.render)
 <template>
   <div class="pm" :class="{ render: isRender }">
     <img v-if="isRender" :src="renders[media!.render as RenderKey]" :alt="alt" :loading="eager ? 'eager' : 'lazy'" decoding="async" width="1200" height="900" />
-    <Photo v-else-if="media?.photo" :name="media.photo as PhotoKey" :sizes="sizes" :eager="eager" :pos="media.pos" :alt="alt" :ratio="4 / 3" />
+    <!-- The whole photo is shown (contain); a blurred copy of it fills the rest of the frame. -->
+    <template v-else-if="media?.photo">
+      <Photo class="fill" :name="media.photo as PhotoKey" sizes="80px" alt="" aria-hidden="true" />
+      <Photo class="whole" fit="contain" :name="media.photo as PhotoKey" :sizes="sizes" :eager="eager" :alt="alt" />
+    </template>
   </div>
 </template>
 
@@ -19,4 +23,6 @@ const isRender = computed(() => !!props.media?.render)
 .pm.render::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 13%; height: 7%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); pointer-events: none; }
 .pm.render img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; padding: 6%; }
 .pm :deep(.photo) { transition: transform .8s var(--ease); }
+.pm :deep(.photo.fill) { position: absolute; inset: 0; filter: blur(26px) saturate(1.1) brightness(.7); transform: scale(1.25) !important; }
+.pm :deep(.photo.whole) { position: relative; z-index: 1; }
 </style>

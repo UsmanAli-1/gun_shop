@@ -2,8 +2,8 @@
 useSeoMeta({ title: 'Our story' })
 const steps = [
   { y: '2012', t: 'Two benches and a range bag', d: 'Our founder opens a small gunsmithing shop, fitting optics and fixing holsters that customers bought elsewhere.' },
-  { y: '2015', t: 'The first holster', d: 'Tired of fitting other people\'s holsters, the shop molds its own. The first Shadowline IWB sells out in a week.' },
-  { y: '2018', t: 'Optics, tested in-house', d: 'We build a recoil rig and a drop tower and start designing dot sights to pass them.' },
+  { y: '2015', t: 'The first holster', d: 'Tired of fitting other people\'s holsters, the shop starts stocking the best IWB and duty holsters it can find. The first batch sells out in a week.' },
+  { y: '2018', t: 'Optics, tested in-house', d: 'We build a recoil rig and a drop tower and start testing every dot sight we stock against them.' },
   { y: '2022', t: 'A licensed store', d: 'The shop becomes a licensed dealer and starts selling firearms alongside the optics and holsters built for them.' },
   { y: '2026', t: 'Still testing everything', d: 'Thousands of orders a month, and every firearm is still test-fired before it ships.' },
 ]
