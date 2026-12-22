@@ -339,10 +339,10 @@ async function init() {
     const wrap = document.createElement('div')
     wrap.className = 'crack-wrap'
     wrap.innerHTML = crackSvg(x, y, window.innerWidth, window.innerHeight)
-    for (let n = 0; n < 20; n++) {
+    for (let n = 0; n < 12; n++) {
       const sh = document.createElement('i')
       sh.className = 'shard'
-      const size = 7 + Math.random() * 22, ang = Math.random() * Math.PI * 2, dist = 50 + Math.random() * 190
+      const size = 7 + Math.random() * 22, ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 110
       const tri = `${Math.random() * 30}% 0,100% ${Math.random() * 60}%,${30 + Math.random() * 40}% 100%`
       sh.style.cssText = `left:${x + Math.cos(ang) * Math.random() * 50}px;top:${y + Math.sin(ang) * Math.random() * 50}px;width:${size}px;height:${size * (0.6 + Math.random() * 0.8)}px;--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist * 0.5}px;--fall:${140 + Math.random() * 340}px;--rot:${(Math.random() - 0.5) * 600}deg;animation-delay:${Math.random() * 0.06}s;clip-path:polygon(${tri})`
       wrap.appendChild(sh)
